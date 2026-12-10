@@ -1,0 +1,78 @@
+@model IBinderView
+@{
+    ViewData["ViewerOwned"] = Model.ViewerOwned;
+    var viewerHas = Model.ViewerOwned is { } vo ? Model.Slots.Count(s => vo.ContainsKey(s.Card.Id)) : 0;
+}
+<div class="binder" data-binder data-per-page="9" data-editable="@Model.EditMode">
+    <div class="binder-toolbar">
+        <div class="seg" role="group" aria-label="Filtrar cartas">
+            <button type="button" class="is-on" data-filter="all">Todas</button>
+            <button type="button" data-filter="owned">Tenho</button>
+            <button type="button" data-filter="missing">Faltam</button>
+            @if (Model.ViewerOwned is not null)
+            {
+                <button type="button" data-filter="mine" title="Cartas deste fichário que você também tem">Eu tenho</button>
+                <button type="button" data-filter="notmine" title="Cartas deste fichário que faltam na sua coleção">Me falta</button>
+            }
+        </div>
+        <label class="search">
+            <span class="sr-only">Buscar carta</span>
+            <input type="search" placeholder="Buscar carta…" data-search autocomplete="off" maxlength="60">
+        </label>
+        @if (Model.ViewerOwned is not null)
+        {
+            <span class="viewer-legend"><i aria-hidden="true">✓</i> Você tem <strong>@viewerHas</strong> de @Model.Slots.Count destas cartas</span>
+        }
+        @if (Model.EditMode == "quantities")
+        {
+            <span class="muted tiny">Clique numa carta para marcar a quantidade.</span>
+        }
+        else if (Model.EditMode == "custom")
+        {
+            <span class="muted tiny">Clique numa carta para ver ou tirar do fichário.</span>
+        }
+        <div class="pager">
+            <button type="button" class="icon-btn" data-prev aria-label="Página anterior">‹</button>
+            <span class="pager-label" data-page-label>Páginas 1–2</span>
+            <button type="button" class="icon-btn" data-next aria-label="Próxima página">›</button>
+        </div>
+    </div>
+    @if (Model.Slots.Count == 0)
+    {
+        <p class="empty">@Model.EmptyMessage</p>
+    }
+    else
+    {
+        <div class="binder-book">
+            <ol class="binder-page left" data-page-left>
+                @foreach (var slot in Model.Slots)
+                {
+                    <partial name="_BinderSlot" model="slot" />
+                }
+            </ol>
+            <div class="binder-spine" aria-hidden="true"><i></i><i></i><i></i></div>
+            <ol class="binder-page right" data-page-right></ol>
+        </div>
+    }
+</div>
+
+@if (Model.EditMode == "quantities")
+{
+    <dialog class="share-dialog" data-qty-dialog>
+        <form method="dialog" data-qty-form>
+            <h2 data-qty-title>Carta</h2>
+            <p class="muted">Quantas você tem de cada versão?</p>
+            <div class="qty-grid">
+                <label>Normal <input type="number" name="normal" min="0" max="99" inputmode="numeric" required></label>
+                <label>Foil <input type="number" name="foil" min="0" max="99" inputmode="numeric" required></label>
+                <label>Reverse <input type="number" name="reverse" min="0" max="99" inputmode="numeric" required></label>
+            </div>
+            <p class="form-error" data-qty-error hidden></p>
+            <div class="dialog-actions">
+                <a class="btn btn-ghost" data-qty-detail href="#">Ver preço</a>
+                <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+                <button type="submit" class="btn btn-primary">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+}

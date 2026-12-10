@@ -2,6 +2,7 @@ services:
   pokemon-notion-api:
     image: ghcr.io/luizmiguelsr/projeto-api-pokemon-notion:latest
     container_name: pokemon-notion-api
+    restart: unless-stopped
     ports:
       - "8090:8090"
     environment:
@@ -11,35 +12,27 @@ services:
       - App__PublicBaseUrl=${APP_PUBLIC_BASE_URL:-http://localhost:8090}
       - Authentication__Google__ClientId=${GOOGLE_CLIENT_ID}
       - Authentication__Google__ClientSecret=${GOOGLE_CLIENT_SECRET}
-      - Authentication__AllowedEmails__0=${GOOGLE_ALLOWED_EMAIL}
+      # E-mail que vira admin ao entrar com Google
+      - Authentication__AdminEmails__0=${ADMIN_EMAIL}
+      # Chaves de criptografia dos dados de usuário (gere cada uma com: openssl rand -base64 32)
+      - Security__DataKey=${DATA_ENCRYPTION_KEY}
+      - Security__IndexKey=${DATA_INDEX_KEY}
+      # Rede do proxy reverso, para o rate limit usar o IP real (ex.: 172.16.0.0/12)
+      - ForwardedHeaders__KnownNetworks__0=${PROXY_NETWORK:-172.16.0.0/12}
       - RateLimiting__Public__PermitLimit=${PUBLIC_RATE_LIMIT_PERMIT:-60}
       - RateLimiting__Public__WindowSeconds=${PUBLIC_RATE_LIMIT_WINDOW_SECONDS:-60}
-      - Database__ConnectionString=Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-pokemon};User=${MYSQL_USER:-pokemon};Password=${MYSQL_PASSWORD:-pokemon};TreatTinyAsBoolean=false
-      - Notion__Token=${NOTION_TOKEN}
-      - Notion__DatabaseId=${NOTION_DATABASE_ID}
-      - Notion__LogDatabaseId=${NOTION_LOG_DATABASE_ID}
-      - Notion__LogNameProperty=${NOTION_LOG_NAME_PROPERTY:-Log}
-      - Notion__LogDateProperty=${NOTION_LOG_DATE_PROPERTY:-Data}
-      - Notion__LogStatusProperty=${NOTION_LOG_STATUS_PROPERTY:-Status}
-      - Notion__CardNameProperty=${NOTION_CARD_NAME_PROPERTY:-Name}
-      - Notion__CardUrlProperty=${NOTION_CARD_URL_PROPERTY:-Link}
-      - Notion__ChartUrlProperty=${NOTION_CHART_URL_PROPERTY:-Grafico de Precos}
-      - Notion__PriceProperty=${NOTION_PRICE_PROPERTY:-Preço}
-      - Notion__FoilPriceProperty=${NOTION_FOIL_PRICE_PROPERTY:-Valor Foil}
-      - Notion__ReverseFoilPriceProperty=${NOTION_REVERSE_FOIL_PRICE_PROPERTY:-Valor Reverse Foil}
-      - Notion__ImageProperty=${NOTION_IMAGE_PROPERTY:-Imagem}
-      - Notion__TypeProperty=${NOTION_TYPE_PROPERTY:-Tipo}
-      - Notion__RarityProperty=${NOTION_RARITY_PROPERTY:-Raridade}
-      - Notion__NumberProperty=${NOTION_NUMBER_PROPERTY:-Número}
-      - Notion__PrintedTotalProperty=${NOTION_PRINTED_TOTAL_PROPERTY:-printedTotal}
-      - Notion__StatusProperty=${NOTION_STATUS_PROPERTY:-Status}
-      - Notion__NotStartedStatusValue=${NOTION_NOT_STARTED_STATUS_VALUE:-Não iniciada}
-      - Notion__DoneStatusValue=${NOTION_DONE_STATUS_VALUE:-Concluído}
+      - Database__ConnectionString=Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-pokemon};User=${MYSQL_USER:-pokemon};Password=${MYSQL_PASSWORD:-pokemon};TreatTinyAsBoolean=true
+      # Cofre do Obsidian: pasta Coleções/Pokemon montada em /obsidian-pokemon
+      # Logs vão para "Log API"; a importação do admin lê as notas de "Cartas".
+      - ObsidianLog__Directory=/obsidian-pokemon/Log API
+      - ObsidianImport__CardsDirectory=/obsidian-pokemon/Cartas
       - LigaPokemon__UserAgent=${LIGAPOKEMON_USER_AGENT}
       - LigaPokemon__Cookie=${LIGAPOKEMON_COOKIE:-}
-      - LigaPokemon__UsePuppeteerFallback=${LIGAPOKEMON_USE_PUPPETEER_FALLBACK:-true}
-      - LigaPokemon__PuppeteerTimeoutMs=${LIGAPOKEMON_PUPPETEER_TIMEOUT_MS:-15000}
-      - LigaPokemon__PuppeteerHeadless=${LIGAPOKEMON_PUPPETEER_HEADLESS:-true}
+      # Chaves do Data Protection (cookies de login e state do OAuth) persistidas: sobrevivem a recriar o container
+      - DataProtection__KeysDirectory=/keys
+    volumes:
+      - dataprotection_keys:/keys
+      - ${OBSIDIAN_POKEMON_HOST_DIR:?Defina OBSIDIAN_POKEMON_HOST_DIR com o caminho da pasta Coleções/Pokemon do cofre}:/obsidian-pokemon
     depends_on:
       - mysql
 
@@ -54,9 +47,10 @@ services:
       - MYSQL_USER=${MYSQL_USER:-pokemon}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD:-pokemon}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
 
 volumes:
   mysql_data:
+  dataprotection_keys:

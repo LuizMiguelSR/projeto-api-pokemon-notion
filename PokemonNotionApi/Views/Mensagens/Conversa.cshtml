@@ -1,0 +1,78 @@
+@model ConversationViewModel
+@{
+    ViewData["Title"] = $"Conversa com {Model.OtherName}";
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+}
+<section class="wrap page-head">
+    <a class="back-inline" href="/mensagens">← Conversas</a>
+    <div class="binder-title">
+        <span class="avatar avatar-lg" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(Model.OtherName)</span>
+        <div>
+            <p class="eyebrow">Conversa</p>
+            <h1>@Model.OtherName</h1>
+        </div>
+    </div>
+</section>
+<section class="wrap chat">
+    <ol class="chat-list">
+        @foreach (var m in Model.Messages)
+        {
+            var mine = m.SenderId == Model.CurrentUserId;
+            <li class="chat-msg @(mine ? "is-mine" : null)">
+                <div class="chat-bubble">
+                    <p class="chat-text">@m.Body</p>
+                    @if (m.Cards.Count > 0)
+                    {
+                        <ul class="chat-cards">
+                            @foreach (var card in m.Cards)
+                            {
+                                <li>
+                                    <a href="/cartas/@card.Id" title="@card.Name">
+                                        @if (card.ImageUrl is { } img) { <img src="@img" alt="@card.Name" loading="lazy" width="245" height="342"> }
+                                        <span>@card.Name</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <div class="chat-meta">
+                        <span>@m.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm", brl)</span>
+                        @if (m.ContextPath is { } ctx) { <a href="@ctx">via fichário</a> }
+                        @if (mine && m.ReadAt is not null) { <span>· lida</span> }
+                        @if (!mine)
+                        {
+                            <button type="button" class="link-btn" data-report-message="@m.Id">Denunciar</button>
+                        }
+                    </div>
+                </div>
+            </li>
+        }
+    </ol>
+
+    @if (Model.OtherActive)
+    {
+        <form method="post" action="/mensagens/@Model.ConversationId" class="chat-reply">
+            <label for="reply" class="sr-only">Responder</label>
+            <textarea id="reply" name="body" rows="2" maxlength="1000" required placeholder="Escreva uma resposta…"></textarea>
+            <button type="submit" class="btn btn-primary">Enviar</button>
+        </form>
+        <p class="muted tiny">Palavrões e ofensas são bloqueados. <a href="/regras">Regras do site</a>.</p>
+    }
+    else
+    {
+        <p class="empty">Esta conta não está mais ativa; não dá para responder.</p>
+    }
+</section>
+
+<dialog class="share-dialog" data-report-dialog>
+    <form method="post" action="#" class="stack-form" data-report-form>
+        <h2>Denunciar mensagem</h2>
+        <p class="muted">A administração vai ler esta mensagem para avaliar e pode banir a conta. Use só para violações das <a href="/regras" target="_blank" rel="noopener">regras</a>.</p>
+        <input type="hidden" name="conversationId" value="@Model.ConversationId">
+        <partial name="_ReportFields" />
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="btn btn-danger">Enviar denúncia</button>
+        </div>
+    </form>
+</dialog>

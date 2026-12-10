@@ -1,197 +1,101 @@
-# projeto-api-pokemon-notion
+# Fichário — coleção Pokémon TCG
 
-API .NET para sincronizar cartas Pokémon no Notion com dados da Liga Pokémon, salvar histórico de preços no MySQL e exibir uma página de comparação com gráfico.
+Site em ASP.NET Core MVC (.NET 10) para organizar cartas Pokémon em fichários por coleção, no estilo de um álbum: marque o que tem, veja o que falta, acompanhe o preço (Liga Pokémon) e compartilhe o fichário por link. O Notion não é mais usado.
 
-## Como Funciona
+## Arquitetura
 
-A API consulta o database principal do Notion, lê as cartas cadastradas e atualiza os preços usando a URL da Liga Pokémon.
-
-- `POST /api/sync/run`: usa a URL já existente no campo `Liga Pokémon`, atualiza os valores e grava o link da página de comparação.
-- `POST /api/sync/run/search`: processa páginas com `Status = Não iniciada`, monta a URL da Liga Pokémon usando título + `Número/printedTotal`, grava a URL, atualiza os dados completos e muda o status.
-- A cada sincronização com preço encontrado, a API salva um snapshot no MySQL.
-- Cada carta recebe um link para a página `/cards/{pageId}/prices`, com tema escuro, imagem da carta, gráfico, filtros por período e tabela histórica.
-- Se ainda não houver histórico no MySQL, a página tenta usar os valores atuais do próprio Notion como primeiro ponto do gráfico.
-
-## Pré-Requisitos
-
-- Integração do Notion com acesso ao database principal.
-- Integração do Notion com acesso ao database de log, se `NOTION_LOG_DATABASE_ID` for usado.
-- Docker e Docker Compose.
-- Arquivo `.env` na raiz do projeto.
-- Propriedade no Notion para receber o link do gráfico, por exemplo `Grafico de Precos` ou `Gráfico de Preços`.
-
-## Configuração
-
-Exemplo de `.env`:
-
-```env
-NOTION_TOKEN=seu_token_notion
-NOTION_DATABASE_ID=seu_database_id
-NOTION_LOG_DATABASE_ID=seu_log_database_id
-NOTION_LOG_NAME_PROPERTY=Log
-NOTION_LOG_DATE_PROPERTY=Data
-NOTION_LOG_STATUS_PROPERTY=Status
-
-NOTION_CARD_NAME_PROPERTY=Nome
-NOTION_CARD_URL_PROPERTY=Liga Pokémon
-NOTION_CHART_URL_PROPERTY=Grafico de Precos
-NOTION_PRICE_PROPERTY=Valor Normal
-NOTION_FOIL_PRICE_PROPERTY=Valor Foil
-NOTION_REVERSE_FOIL_PRICE_PROPERTY=Valor Reverse Foil
-NOTION_IMAGE_PROPERTY=Imagem
-NOTION_TYPE_PROPERTY=Tipo
-NOTION_RARITY_PROPERTY=Raridade
-NOTION_NUMBER_PROPERTY=Número
-NOTION_PRINTED_TOTAL_PROPERTY=printedTotal
-NOTION_STATUS_PROPERTY=Status
-NOTION_NOT_STARTED_STATUS_VALUE=Não iniciada
-NOTION_DONE_STATUS_VALUE=Concluído
-
-APP_PUBLIC_BASE_URL=http://localhost:8090
-
-MYSQL_ROOT_PASSWORD=root
-MYSQL_DATABASE=pokemon
-MYSQL_USER=pokemon
-MYSQL_PASSWORD=pokemon
+```
+PokemonNotionApi/
+├── Controllers/            MVC: Home, Colecoes, Cartas, Compartilhado, Conta, Admin, Erro, Dev
+│   └── Api/                JSON: MeController (quantidades, compartilhar), JobsController (admin)
+├── Views/                  Razor (.cshtml) por controller + Shared (_Layout, _Binder, _SetCard…)
+├── ViewModels/             Modelos de cada tela
+├── Models/                 Domínio: CardSet, Card, OwnedCard, AppUser, Roles…
+├── Data/                   Repositórios MySQL com interface (ICatalogRepository, IUserRepository) e schema
+├── Services/               Importação (TCGdex), preços (Liga Pokémon), jobs, logs no Obsidian
+├── Infrastructure/
+│   ├── Security/           Criptografia de dados de usuário, middleware de cabeçalhos/anti-IA
+│   └── Extensions/         Registro de DI, autenticação, rate limit, helpers
+├── Options/                Classes de configuração (IOptions)
+└── wwwroot/app/            site.css e site.js (sem scripts inline)
 ```
 
-Use os nomes exatamente como estão no seu database do Notion. Se as propriedades usam acento, mantenha o acento no `.env`.
+`Program.cs` só monta o pipeline; a configuração fica nas extensões de `Infrastructure/Extensions`.
 
-Se você acessa a página por outro computador, não use `localhost` em `APP_PUBLIC_BASE_URL`. Use o nome ou IP do servidor:
+## Rodar localmente
 
-```env
-APP_PUBLIC_BASE_URL=http://areta:8090
-```
-
-## Propriedades Do Notion
-
-A API trabalha melhor com estas propriedades:
-
-- `Nome`: título da carta.
-- `Liga Pokémon`: URL da página da carta na Liga Pokémon.
-- `Grafico de Precos`: texto ou URL para receber o link da página de comparação.
-- `Valor Normal`: preço normal.
-- `Valor Foil`: preço foil.
-- `Valor Reverse Foil`: preço reverse foil.
-- `Imagem`: imagem da carta.
-- `Número`: número da carta.
-- `printedTotal`: total impresso da coleção.
-- `Status`: usado pelo endpoint de busca.
-
-Se `Grafico de Precos` for do tipo `URL`, o link fica clicável de forma mais limpa no Notion. Se for `Texto`, a API também grava o link.
-
-## Rodar Via Docker
-
-Na raiz do projeto:
+Requisitos: .NET 10 SDK e Podman ou Docker.
 
 ```bash
-docker compose up -d --build
+./scripts/dev.sh
 ```
 
-API disponível em:
+O script sobe um MySQL em `127.0.0.1:3307` (container `fichario-mysql-local`) e roda o site com hot reload em http://localhost:5018.
 
-```text
-http://localhost:8090
-```
+Configuração local opcional: copie `.env.local.example` para `.env.local` (fica fora do git) e informe `OBSIDIAN_POKEMON_DIR`, a pasta `Coleções/Pokemon` do cofre. Assim o botão **Importar minhas cartas do Obsidian** aparece no admin.
 
-Verificar status:
+Pesquisa de preço local: `./scripts/dev.sh --instalar-precos` instala o Scrapling em `~/.cache/fichario-scrapling` (só na primeira vez). Sem ele o site funciona, mas não consulta a Liga.
+
+Abra **http://localhost:5018/dev/login**: entra como administrador sem Google e, se o banco estiver vazio, importa a coleção `sv03.5` (151) da TCGdex. O `/dev/login` só existe com `ASPNETCORE_ENVIRONMENT=Development` e `DevAuth:Enabled=true`. Para testar convites, `/dev/login?as=ana&convite=CODIGO` simula uma conta Google nova chegando pelo link (sem o código, ela é recusada como na produção).
+
+Para testar o login Google localmente, configure as credenciais com `dotnet user-secrets` (`Authentication:Google:ClientId` e `ClientSecret`) e cadastre `http://localhost:5018/signin-google` como redirect no Google Cloud.
+
+Para gravar os logs locais no cofre do Obsidian, defina `ObsidianLog__Directory` com o caminho da pasta `Coleções/Pokemon/Log API`. Por padrão o ambiente local não grava, para não misturar logs de teste com os de produção.
+
+Parar o banco: `podman stop fichario-mysql-local` (ou `docker stop`).
+
+## Produção
+
+Copie `.env.example` para `.env` no servidor e preencha. Pontos obrigatórios:
+
+- `DATA_ENCRYPTION_KEY` e `DATA_INDEX_KEY`: `openssl rand -base64 32`, uma para cada. Sem elas o app não sobe em produção. Guarde as duas: perder a `DataKey` torna os e-mails e nomes ilegíveis.
+- `ADMIN_EMAIL`: o e-mail Google que vira administrador. É a conta dona: entra sem convite, não pode ser banida nem excluída e, no primeiro login sem cartas, recebe automaticamente as cartas do cofre (`Cartas`). As outras contas precisam de um link gerado em **Convites**.
+- `OBSIDIAN_POKEMON_HOST_DIR`: caminho no servidor da pasta `Coleções/Pokemon` do cofre (logs em `Log API`, importação de `Cartas`).
+- `PROXY_NETWORK`: rede do proxy reverso, para o rate limit enxergar o IP real.
 
 ```bash
-curl -i http://localhost:8090/
+docker compose up -d
 ```
 
-O MySQL é iniciado pelo `docker-compose.yml`, e a tabela `card_price_history` é criada automaticamente pela API.
+## Funcionalidades
 
-## Endpoints
+- **Adicionar cartas:** busca pelo nome em todas as coleções da TCGdex, com botões +Normal, +Foil e +Reverse. Se a coleção da carta ainda não está no app, ela é importada na hora.
+- **Importar do Obsidian:** no admin, lê as notas de `Coleções/Pokemon/Cartas` (Set, Número, Qtde Normal/Foil/Reverse, link e preços da Liga) e coloca na sua coleção. Pode rodar de novo: as quantidades das notas substituem as do app. O histórico de preço antigo (gravado com o id do Notion) é religado à carta.
+- **Coleções e fichário:** páginas 3×3 em pares, filtro Tenho/Faltam, busca e setas do teclado. Clique numa carta para marcar normal, foil e reverse.
+- **Minhas cartas:** lista com valores ou agrupada por coleção. O detalhe da carta mostra o histórico de preço (gráfico SVG gerado no servidor).
+- **Fichários personalizados:** em **Fichários**, monte quantos quiser (até 50) com cartas que você tem, de qualquer coleção. Escolha as cartas num seletor com busca, ou use "Pôr no fichário" na página da carta. Se você deixar de ter uma carta, ela aparece apagada.
+- **Compartilhar:** coleções em `/b/{slug}` e fichários personalizados em `/f/{slug}`, só leitura. O slug é aleatório e o dono aparece como "Nome S.".
+- **Cartas que você já tem:** quem abre o fichário compartilhado de outra pessoa logado vê as cartas que também tem com contorno verde e o selo "✓ você tem ×N", um contador "Você tem X de Y" e os filtros **Eu tenho** / **Me falta**.
+- **Mensagens:** no fichário compartilhado de alguém, **Mandar mensagem** abre um texto (até 1000 caracteres) e um seletor para marcar até 20 cartas daquele fichário. As conversas ficam em **Mensagens** (contador de não lidas no menu, "lida" para quem enviou, resposta na própria conversa). O texto é guardado cifrado (AES-256-GCM). Até 30 mensagens por hora; ninguém escreve para si mesmo nem para conta banida, e conta banida não escreve.
+- **Filtro de palavrões:** mensagens, nomes e descrições de fichários passam por uma lista em português e inglês. O filtro ignora acentos, maiúsculas, letras repetidas (`poorrraa`), troca de letras por números (`p0rr4`) e letras separadas (`p.o.r.r.a`). Compara a palavra inteira, para não barrar "computador" ou "disputa". O texto é recusado com aviso; nada é publicado com asteriscos.
+- **Denúncias:** dá para denunciar uma mensagem recebida ou um fichário público, com um motivo (ofensa, assédio, discriminação, golpe, spam, conteúdo impróprio, outro) e detalhes opcionais, cifrados. Repetir a mesma denúncia aberta não cria outra. Em **Admin → Denúncias abertas** o admin lê a mensagem ou abre o fichário denunciado, vê quantas denúncias a pessoa já teve e escolhe: **Banir** (fecha todas as denúncias abertas contra ela e derruba as sessões), **Resolver sem banir** ou **Descartar**. O histórico fica em "Ver histórico".
+- **Regras:** `/regras`, com link no rodapé, no envio de mensagem e na denúncia.
+- **Temas:** Natal (1 a 26/12), Ano Novo (27/12 a 6/1), Páscoa (10 dias antes até 1 dia depois, data calculada), Halloween (15/10 a 2/11), Verão (21/12 a 20/3) e Inverno (21/6 a 22/9). Cada um troca as cores e tem efeito animado leve (neve, brilhos, ovinhos, morcegos, luz do sol), que some para quem prefere menos movimento. No admin: automático pelo calendário, tema fixo ou sem tema; admin vê a prévia com `/?tema=natal`.
+- **Usuários (admin):** banir tira o acesso na hora, encerra as sessões, esconde os fichários públicos e invalida os convites da pessoa, mas guarda os dados (dá para desbanir). Excluir apaga a conta com cartas, fichários, avaliações, convites e sessões. Ninguém bane ou exclui a própria conta nem a conta dona.
+- **Sessões:** em **Sessões e segurança** (menu do usuário) cada um vê onde está logado (navegador, sistema, começo do IP) e encerra uma sessão ou todas as outras. O admin encerra as sessões de qualquer usuário.
+- **Avaliação:** fichários compartilhados (de coleção ou personalizados) recebem nota de 1 a 5 estrelas de usuários logados; cada um vota uma vez (pode trocar) e ninguém avalia o próprio. A página inicial mostra os **mais bem avaliados**, ordenados por média bayesiana (como se cada fichário começasse com 2 votos de nota 3), para um único voto 5 não passar na frente de quem tem muitas notas altas. Fichários sem nota aparecem depois, por visitas.
+- **Convites:** o cadastro é fechado e o login é só pelo Google. Cada usuário gera links de convite (uso único, 7 dias, até 10 pendentes) e vê quem entrou por eles. O banco guarda só o hash do código, e o link aparece uma vez.
+- **Admin:** usuários (e-mail mascarado), bloquear e reativar, cartas de cada usuário, importar coleção pelo código da TCGdex, disparar a atualização de preços.
+- **Preços:** cada carta que algum usuário tem é consultada na Liga Pokémon uma vez por dia (`AutomaticSync`). Carta nova não espera o dia seguinte: em até 5 minutos depois de adicionada (busca, importação ou fichário) ela é consultada e entra no ciclo diário. Reiniciar o app não refaz o que já foi consultado nas últimas 20 h. O botão do admin força todas. O resultado da rodada diária vira nota em `Log API` no Obsidian.
 
-### Histórico E Gráfico De Preços
+## Segurança
 
-```bash
-curl -i http://localhost:8090/api/cards/{pageId}/prices
-```
+| Tema | Como |
+|---|---|
+| XSS | Razor codifica toda saída; CSP `script-src 'self'` sem inline; o JS só usa `textContent` |
+| CSRF | Antiforgery em todo POST (forms e `fetch` com header `RequestVerificationToken`); cookie `SameSite=Strict` |
+| Rate limit | Global 300/min por IP; login 10/min; ações do usuário 120/min; rotas públicas 60/min |
+| Dados de usuário | E-mail e nome cifrados com AES-256-GCM (amarrados ao id do usuário); busca por HMAC-SHA256; o cookie só leva id, nome e papel |
+| CORS | Só origens em `Cors:AllowedOrigins` (vazio = nenhuma) |
+| Cabeçalhos | CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP |
+| Anti-IA | `robots.txt` bloqueando crawlers de IA, 403 por User-Agent, `X-Robots-Tag: noai, noimageai` |
+| Sessão | Usuário bloqueado perde o acesso em até 1 min; `returnUrl` só aceita caminho local (sem open redirect) |
+| Sessões | Cada login é uma sessão no banco; o cookie só leva o id dela. Conferida a cada acesso: sair, “encerrar sessões”, ban e exclusão valem na hora. 14 dias sem uso ou 30 no total; até 10 ativas por conta |
+| Cookies | Só essenciais (`/cookies`): HttpOnly, Secure, prefixo `__Host-` em produção, SameSite Strict (CSRF) e Lax (login/mensagens). Aviso de cookies lembrado no `localStorage`, sem cookie extra |
+| Chaves | Data Protection persistido no volume `dataprotection_keys`: recriar o container não desloga ninguém |
+| Mensagens | Texto e detalhes de denúncia cifrados com AES-256-GCM; só os dois participantes abrem a conversa (outro usuário recebe 404); denunciar só vale para mensagem recebida |
+| Cadastro | Só por convite: o código viaja no `state` protegido do OAuth e é consumido na mesma transação que cria a conta; convite usado, vencido ou de autor bloqueado é recusado |
 
-Retorna os dados de preço da carta. Primeiro consulta o histórico salvo no MySQL; se não houver histórico, tenta montar um snapshot com os dados atuais do Notion.
+## Logs no Obsidian
 
-```text
-http://localhost:8090/cards/{pageId}/prices
-```
-
-Abre o front de comparação de preços. A página inclui:
-
-- tema escuro;
-- imagem da carta;
-- preço normal, foil e reverse foil;
-- filtros de `30 dias`, `60 dias`, `90 dias` e `Todo período`;
-- gráfico com tooltip ao passar o mouse nos pontos;
-- tabela de dados históricos;
-- botão para abrir a carta na Liga Pokémon.
-
-### Atualizar Valores Pela URL Existente
-
-```bash
-curl -i -X POST http://localhost:8090/api/sync/run
-```
-
-Este endpoint lê o campo `Liga Pokémon` e atualiza:
-
-- `Valor Normal`;
-- `Valor Foil`;
-- `Valor Reverse Foil`;
-- `Grafico de Precos`, com o link da página de comparação.
-
-Quando consegue extrair preços, também grava um snapshot no MySQL.
-
-Este endpoint não altera título, número, imagem, tipo, raridade, URL da Liga Pokémon ou status.
-
-### Buscar URL E Atualizar Páginas Não Iniciadas
-
-```bash
-curl -i -X POST http://localhost:8090/api/sync/run/search
-```
-
-Este endpoint processa apenas páginas com:
-
-```text
-Status = Não iniciada
-```
-
-Para cada página, ele usa:
-
-- título da página;
-- `Número`;
-- `printedTotal`.
-
-Com isso, monta uma URL da Liga Pokémon no formato:
-
-```text
-https://www.ligapokemon.com.br/?view=cards%2Fcard&tipo=1&card=Nome%20(001%2F182)
-```
-
-Depois atualiza dados completos, grava o link do gráfico e muda o status para `Concluído`.
-
-## Histórico De Preços
-
-Os snapshots são salvos na tabela `card_price_history`, com:
-
-- ID da página do Notion;
-- nome da carta;
-- número da carta;
-- URL da Liga Pokémon;
-- URL da imagem;
-- preço normal;
-- preço foil;
-- preço reverse foil;
-- data e hora da captura.
-
-O gráfico fica mais útil conforme novas sincronizações criam novos pontos ao longo do tempo.
-
-## Logs
-
-Se `NOTION_LOG_DATABASE_ID` estiver configurado, a API cria registros no database de log com o resultado da sincronização.
-
-## Observações
-
-- A API faz a paginação da consulta do Notion, então processa mais de 100 cartas.
-- O scraping é feito por parser HTML direto.
-- A política `restart: unless-stopped` está configurada no Docker Compose para reiniciar os containers após queda ou reboot, desde que o Docker também suba com o sistema.
-- O ícone padrão usa a Poké Ball do Wikimedia Commons. Se existir um arquivo `PokemonNotionApi/wwwroot/pokemon-tracker.gif`, a página usa esse GIF como símbolo do tracker.
+Cada tarefa (sincronização de preços, importação) grava uma nota em `Coleções/Pokemon/Log API` com frontmatter `base`, `Status` e `Data` e o JSON do resultado no corpo, o mesmo formato que a base `Log API Pokemon.base` já lista. Erros da aplicação vão para uma nota por dia, `Erros AAAA-MM-DD.md`.

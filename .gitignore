@@ -58,3 +58,6 @@ nunit-*.xml
 node_modules/
 bin/
 obj/
+
+# Configuração local do scripts/dev.sh
+.env.local

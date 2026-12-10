@@ -1,0 +1,106 @@
+@model CustomBinderViewModel
+@{
+    ViewData["Title"] = Model.Binder.Name;
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var b = Model.Binder;
+}
+<section class="wrap binder-head">
+    <a class="back" href="/ficharios">← Meus fichários</a>
+    <div class="binder-title">
+        <div>
+            <p class="eyebrow">Fichário personalizado</p>
+            <h1>@b.Name</h1>
+            @if (b.Description is { } d) { <p class="muted binder-desc">@d</p> }
+        </div>
+    </div>
+    <div class="binder-stats">
+        <div class="stat"><span>Cartas</span><strong>@Model.Slots.Count</strong></div>
+        <div class="stat"><span>Valor</span><strong>@Model.Value.ToString("C", brl)</strong></div>
+        <button type="button" class="btn btn-primary" data-open-dialog="#pick-cards">+ Adicionar cartas</button>
+        <button type="button" class="btn btn-ghost" data-open-share>Compartilhar</button>
+        <button type="button" class="btn btn-ghost" data-open-dialog="#edit-binder">Editar</button>
+    </div>
+</section>
+<section class="wrap">
+    <partial name="_Binder" model="Model" />
+</section>
+
+<dialog class="share-dialog" data-share-dialog data-share-endpoint="/api/me/ficharios/@b.Id/share">
+    <form method="dialog">
+        <h2>Compartilhar fichário</h2>
+        <p class="muted">Quem tiver o link vê este fichário, sem poder editar. Seu e-mail não aparece; só o primeiro nome e a inicial do sobrenome.</p>
+        <label class="toggle"><input type="checkbox" data-share-toggle @(b.IsPublic ? "checked" : null)> Fichário público</label>
+        <div class="share-row" data-share-row hidden="@(b.IsPublic ? null : "hidden")">
+            <input type="text" readonly data-share-url value="@(b.IsPublic ? $"{Context.Request.Scheme}://{Context.Request.Host}/f/{b.Slug}" : "")">
+            <button type="button" class="btn btn-primary" data-copy>Copiar</button>
+        </div>
+        @if (b.IsPublic) { <p class="muted tiny">@b.Views visualizações</p> }
+        <p class="form-error" data-share-error hidden></p>
+        <div class="dialog-actions"><button class="btn btn-ghost">Fechar</button></div>
+    </form>
+</dialog>
+
+<dialog class="share-dialog" id="edit-binder">
+    <form method="post" action="/ficharios/@b.Id/editar" class="stack-form">
+        <h2>Editar fichário</h2>
+        <label>Nome <input type="text" name="name" required maxlength="80" value="@b.Name"></label>
+        <label>Descrição (opcional) <textarea name="description" maxlength="280" rows="3">@b.Description</textarea></label>
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+    </form>
+    <form method="post" action="/ficharios/@b.Id/excluir" class="danger-zone" data-confirm="Excluir o fichário “@b.Name”? Suas cartas continuam na coleção.">
+        <button type="submit" class="btn btn-danger btn-sm">Excluir fichário</button>
+    </form>
+</dialog>
+
+<dialog class="share-dialog" data-slot-dialog>
+    <form method="post" action="/ficharios/@b.Id/cartas/remover">
+        <h2 data-slot-title>Carta</h2>
+        <input type="hidden" name="cardId" data-slot-card>
+        <div class="dialog-actions">
+            <a class="btn btn-ghost" data-slot-detail href="#">Ver carta e preço</a>
+            <button type="button" class="btn btn-ghost" data-close-dialog>Fechar</button>
+            <button type="submit" class="btn btn-danger">Tirar do fichário</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="pick-dialog" id="pick-cards">
+    <form method="post" action="/ficharios/@b.Id/cartas" class="pick-form" data-pick-form>
+        <div class="pick-head">
+            <h2>Adicionar cartas</h2>
+            <label class="search">
+                <span class="sr-only">Filtrar suas cartas</span>
+                <input type="search" placeholder="Filtrar por nome ou coleção…" data-pick-search maxlength="60" autocomplete="off">
+            </label>
+        </div>
+        @if (Model.Available.Count == 0)
+        {
+            <p class="empty">Todas as suas cartas já estão aqui. <a href="/cartas/adicionar">Adicione mais cartas</a> à coleção.</p>
+        }
+        else
+        {
+            <ul class="pick-grid">
+                @foreach (var o in Model.Available)
+                {
+                    var setName = Model.SetNames.TryGetValue(o.Card.SetId, out var n) ? n : o.Card.SetId;
+                    <li data-pick-text="@($"{o.Card.Name} {setName}".ToLowerInvariant())">
+                        <label class="pick">
+                            <input type="checkbox" name="cardIds" value="@o.Card.Id">
+                            @if (o.Card.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy" width="245" height="342"> }
+                            <span class="pick-name">@o.Card.Name</span>
+                            <span class="pick-set muted">@setName · #@o.Card.Number</span>
+                        </label>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="dialog-actions">
+            <span class="muted tiny" data-pick-count>Nenhuma selecionada</span>
+            <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="btn btn-primary" data-pick-submit disabled>Adicionar</button>
+        </div>
+    </form>
+</dialog>

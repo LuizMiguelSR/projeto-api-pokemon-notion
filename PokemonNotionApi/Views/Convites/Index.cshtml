@@ -1,0 +1,65 @@
+@model InvitesViewModel
+@{
+    ViewData["Title"] = "Convites";
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var pending = Model.Invites.Count(i => i.IsPending);
+}
+<section class="wrap page-head row">
+    <div>
+        <p class="eyebrow">Convites</p>
+        <h1>Chame alguém para o Fichário</h1>
+        <p class="muted">O cadastro é fechado. Cada link entra uma pessoa, vale 7 dias e o login é pelo Google.</p>
+    </div>
+    <form method="post" action="/convites">
+        <button class="btn btn-primary" @(pending >= PokemonNotionApi.Data.IInviteRepository.MaxPendingPerUser ? "disabled" : null)>Gerar convite</button>
+    </form>
+</section>
+
+<section class="wrap">
+    @if (Model.NewLink is { } link)
+    {
+        <div class="panel invite-new">
+            <h2>Convite criado</h2>
+            <p class="muted">Copie agora: por segurança o link não aparece de novo (guardamos só um hash dele).</p>
+            <div class="share-row">
+                <input type="text" readonly value="@link" aria-label="Link do convite">
+                <button type="button" class="btn btn-primary" data-copy-text="@link">Copiar</button>
+            </div>
+        </div>
+    }
+
+    @if (Model.Invites.Count == 0)
+    {
+        <p class="empty">Você ainda não convidou ninguém.</p>
+    }
+    else
+    {
+        <div class="panel"><div class="table-scroll">
+            <table class="data-table">
+                <thead><tr><th>Criado em</th><th>Situação</th><th>Quem entrou</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var invite in Model.Invites)
+                {
+                    <tr>
+                        <td>@invite.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm", brl)</td>
+                        <td>
+                            @if (invite.IsUsed) { <span class="pill">Usado em @invite.UsedAt!.Value.ToLocalTime().ToString("dd/MM", brl)</span> }
+                            else if (invite.IsExpired) { <span class="pill muted">Vencido</span> }
+                            else { <span class="pill pill-accent">Pendente até @invite.ExpiresAt.ToLocalTime().ToString("dd/MM", brl)</span> }
+                        </td>
+                        <td>@(invite.UsedByName ?? "—")</td>
+                        <td class="num">
+                            @if (invite.IsPending)
+                            {
+                                <form method="post" action="/convites/@invite.Id/cancelar">
+                                    <button class="btn btn-ghost btn-sm">Cancelar</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div></div>
+    }
+</section>

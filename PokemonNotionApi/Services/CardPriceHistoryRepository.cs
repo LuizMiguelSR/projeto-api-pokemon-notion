@@ -9,51 +9,6 @@ public sealed class CardPriceHistoryRepository(IOptions<DatabaseOptions> options
 {
     private readonly string _connectionString = options.Value.ConnectionString;
 
-    public async Task InitializeAsync(CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(_connectionString))
-        {
-            return;
-        }
-
-        const int maxAttempts = 10;
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                await CreateSchemaAsync(cancellationToken);
-                return;
-            }
-            catch (MySqlException) when (attempt < maxAttempts)
-            {
-                await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
-            }
-        }
-    }
-
-    private async Task CreateSchemaAsync(CancellationToken cancellationToken)
-    {
-        await using var connection = new MySqlConnection(_connectionString);
-        await connection.OpenAsync(cancellationToken);
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
-            CREATE TABLE IF NOT EXISTS card_price_history (
-                id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                page_id VARCHAR(64) NOT NULL,
-                card_name VARCHAR(255) NULL,
-                card_number VARCHAR(64) NULL,
-                source_url TEXT NOT NULL,
-                image_url TEXT NULL,
-                normal_price DECIMAL(12,2) NULL,
-                foil_price DECIMAL(12,2) NULL,
-                reverse_foil_price DECIMAL(12,2) NULL,
-                captured_at DATETIME(6) NOT NULL,
-                INDEX ix_card_price_history_page_captured (page_id, captured_at)
-            );
-            """;
-        await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
     public async Task<bool> SaveAsync(CardPriceSnapshot snapshot, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(_connectionString))

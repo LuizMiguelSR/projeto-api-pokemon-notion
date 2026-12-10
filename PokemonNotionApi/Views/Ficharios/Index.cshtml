@@ -1,0 +1,56 @@
+@model CustomBindersViewModel
+@{ ViewData["Title"] = "Meus fichários"; }
+<section class="wrap page-head row">
+    <div>
+        <p class="eyebrow">Fichários personalizados</p>
+        <h1>Meus fichários</h1>
+        <p class="muted">Monte fichários com as cartas que você tem, de qualquer coleção: seus favoritos, um tipo, um Pokémon, para troca…</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-open-dialog="#new-binder">+ Novo fichário</button>
+</section>
+
+<section class="wrap">
+    @if (Model.Binders.Count == 0)
+    {
+        <div class="empty">
+            <p>Você ainda não montou nenhum fichário.</p>
+            @if (Model.OwnedCards == 0)
+            {
+                <p class="muted">Primeiro <a href="/cartas/adicionar">adicione cartas</a> à sua coleção.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <ul class="custom-grid">
+            @foreach (var b in Model.Binders)
+            {
+                <li>
+                    <a class="custom-card" href="/ficharios/@b.Id">
+                        <span class="custom-cover">
+                            @if (b.CoverImageUrl is { } cover) { <img src="@cover" alt="" loading="lazy" width="245" height="342"> }
+                            else { <span class="logo-mark" aria-hidden="true"></span> }
+                        </span>
+                        <span class="custom-info">
+                            <strong>@b.Name</strong>
+                            <span class="muted">@b.CardCount @(b.CardCount == 1 ? "carta" : "cartas")</span>
+                            @if (b.IsPublic) { <span class="pill pill-accent">Público · @b.Views visitas</span> }
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<dialog class="share-dialog" id="new-binder">
+    <form method="post" action="/ficharios" class="stack-form">
+        <h2>Novo fichário</h2>
+        <label>Nome <input type="text" name="name" required maxlength="80" placeholder="Ex.: Meus favoritos"></label>
+        <label>Descrição (opcional) <textarea name="description" maxlength="280" rows="3"></textarea></label>
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="btn btn-primary">Criar</button>
+        </div>
+    </form>
+</dialog>

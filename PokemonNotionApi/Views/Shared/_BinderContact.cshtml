@@ -1,0 +1,55 @@
+@model (IReadOnlyList<BinderSlot> Slots, string BasePath, string OwnerName)
+@{
+    var tagged = Model.Slots.Where(s => s.IsOwned).ToList();
+}
+<dialog class="pick-dialog" id="send-message">
+    <form method="post" action="@Model.BasePath/mensagem" class="pick-form" data-pick-form data-pick-optional>
+        <div class="pick-head">
+            <h2>Mensagem para @Model.OwnerName</h2>
+        </div>
+        <div class="compose">
+            <label for="message-body" class="muted tiny">Sua mensagem (até 1000 caracteres). Respeite as <a href="/regras" target="_blank" rel="noopener">regras do site</a>: palavrões e ofensas são bloqueados.</label>
+            <textarea id="message-body" name="body" rows="4" maxlength="1000" required placeholder="Oi! Tenho interesse em trocar estas cartas…"></textarea>
+        </div>
+        @if (tagged.Count > 0)
+        {
+            <div class="pick-head pick-sub">
+                <span class="muted tiny">Marque cartas deste fichário (opcional, até 20)</span>
+                <label class="search">
+                    <span class="sr-only">Filtrar cartas</span>
+                    <input type="search" placeholder="Filtrar…" data-pick-search maxlength="60" autocomplete="off">
+                </label>
+            </div>
+            <ul class="pick-grid">
+                @foreach (var s in tagged)
+                {
+                    <li data-pick-text="@s.Card.Name.ToLowerInvariant()">
+                        <label class="pick">
+                            <input type="checkbox" name="cardIds" value="@s.Card.Id">
+                            @if (s.Card.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy" width="245" height="342"> }
+                            <span class="pick-name">@s.Card.Name</span>
+                            <span class="pick-set muted">#@s.Card.Number</span>
+                        </label>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="dialog-actions">
+            <span class="muted tiny" data-pick-count>Nenhuma carta marcada</span>
+            <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="btn btn-primary" data-pick-submit>Enviar</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="share-dialog" id="report-binder">
+    <form method="post" action="@Model.BasePath/denunciar" class="stack-form">
+        <h2>Denunciar fichário</h2>
+        <p class="muted">A administração avalia cada denúncia e pode banir a conta. Denúncias falsas também violam as <a href="/regras" target="_blank" rel="noopener">regras</a>.</p>
+        <partial name="_ReportFields" />
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
+            <button type="submit" class="btn btn-danger">Enviar denúncia</button>
+        </div>
+    </form>
+</dialog>

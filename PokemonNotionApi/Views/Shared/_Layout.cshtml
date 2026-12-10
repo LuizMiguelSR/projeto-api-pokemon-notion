@@ -1,0 +1,107 @@
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    string Active(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "is-active" : "";
+    var signedIn = User.GetUserId() is not null;
+    var name = User.Identity?.Name ?? "";
+    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    // ?tema=natal|...|none só vale para admin (pré-visualização sem mudar o site).
+    var preview = User.IsAdmin() && Context.Request.Query["tema"].ToString() is { Length: > 0 and <= 20 } q ? q : null;
+    var theme = await Themes.GetCurrentAsync(preview, Context.RequestAborted);
+    var unread = 0;
+    if (User.GetUserId() is { } me)
+    {
+        var memory = Context.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
+        unread = await Microsoft.Extensions.Caching.Memory.CacheExtensions.GetOrCreateAsync(memory,
+            PokemonNotionApi.Controllers.MensagensController.UnreadCacheKey(me), entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
+                return Context.RequestServices.GetRequiredService<PokemonNotionApi.Data.IMessageRepository>()
+                    .UnreadCountAsync(me, Context.RequestAborted);
+            });
+    }
+}
+<!doctype html>
+<html lang="pt-BR" data-theme="@(theme?.Id ?? "padrao")">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noai, noimageai">
+    <meta name="csrf-token" content="@csrf">
+    <title>@(ViewData["Title"] is string t ? $"{t} · Fichário" : "Fichário · Coleção Pokémon TCG")</title>
+    <link rel="icon" type="image/svg+xml" href="/pokeball.svg">
+    <link rel="stylesheet" href="~/app/site.css" asp-append-version="true">
+</head>
+<body class="@ViewData["BodyClass"]">
+    @if (theme is not null)
+    {
+        <div class="season-fx" aria-hidden="true">@for (var i = 0; i < 18; i++) { <i></i> }</div>
+    }
+    <header class="site-header">
+        <div class="wrap header-row">
+            <a class="logo" href="/">
+                <span class="logo-mark" aria-hidden="true"></span>
+                <span>Fichário</span>
+            </a>
+            <nav class="main-nav" aria-label="Principal">
+                @if (signedIn)
+                {
+                    <a class="@Active("/colecoes")" href="/colecoes">Coleções</a>
+                    <a class="@Active("/minhas-cartas")" href="/minhas-cartas">Minhas cartas</a>
+                    <a class="@Active("/ficharios")" href="/ficharios">Fichários</a>
+                    <a class="@Active("/mensagens")" href="/mensagens"><span>Mensagens</span>@if (unread > 0) { <span class="badge-count" aria-label="@unread não lidas">@unread</span> }</a>
+                    <a class="@Active("/convites")" href="/convites">Convites</a>
+                    @if (User.IsAdmin())
+                    {
+                        <a class="@Active("/admin")" href="/admin">Admin</a>
+                    }
+                }
+            </nav>
+            @if (theme is not null)
+            {
+                <span class="season-greeting push-right" title="Tema de @theme.Name">@theme.Greeting</span>
+            }
+            @if (signedIn)
+            {
+                <a class="btn btn-primary btn-sm push-right" href="/cartas/adicionar">+ Adicionar cartas</a>
+                <details class="user-menu">
+                    <summary class="user-chip">
+                        <span class="avatar" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(name)</span>
+                        <span class="user-name">@name</span>
+                    </summary>
+                    <div class="user-dropdown">
+                        <a href="/conta/sessoes">Sessões e segurança</a>
+                        <form method="post" action="/auth/logout">
+                            <button type="submit">Sair</button>
+                        </form>
+                    </div>
+                </details>
+            }
+            else
+            {
+                <a class="btn btn-primary btn-sm push-right" href="/entrar">Entrar</a>
+            }
+        </div>
+    </header>
+
+    @if (TempData["Flash"] is string flash)
+    {
+        <div class="wrap"><p class="flash" role="status">@flash</p></div>
+    }
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap footer-row">
+            <span>Fichário — sua coleção Pokémon TCG</span>
+            <span class="muted">Imagens das cartas © The Pokémon Company. Projeto pessoal, sem afiliação. · <a href="/regras">Regras</a> · <a href="/cookies">Cookies e privacidade</a></span>
+        </div>
+    </footer>
+    <div class="cookie-notice" data-cookie-notice hidden role="region" aria-label="Aviso de cookies">
+        <p>Usamos só cookies essenciais (login e segurança). Sem rastreamento nem publicidade. <a href="/cookies">Saiba mais</a></p>
+        <button type="button" class="btn btn-primary btn-sm" data-cookie-ok>Entendi</button>
+    </div>
+    <script src="~/app/site.js" asp-append-version="true"></script>
+</body>
+</html>

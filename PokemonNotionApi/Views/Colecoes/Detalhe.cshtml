@@ -1,0 +1,41 @@
+@model BinderViewModel
+@{
+    ViewData["Title"] = Model.Set.Name;
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+}
+<section class="wrap binder-head">
+    <a class="back" href="/colecoes">← Coleções</a>
+    <div class="binder-title">
+        @if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" class="binder-logo"> }
+        <div>
+            <p class="eyebrow">@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? " · " + d.ToString("MMM yyyy", brl) : "")</p>
+            <h1>@Model.Set.Name</h1>
+        </div>
+    </div>
+    <div class="binder-stats">
+        <div class="stat"><span>Progresso</span><strong data-owned-count>@Model.Owned/@Model.Set.Total</strong><progress max="@Model.Set.Total" value="@Model.Owned" data-owned-bar></progress></div>
+        <div class="stat"><span>Valor</span><strong>@Model.Value.ToString("C", brl)</strong></div>
+        <button type="button" class="btn btn-primary" data-open-share>Compartilhar</button>
+    </div>
+</section>
+<section class="wrap">
+    <partial name="_Binder" model="Model" />
+</section>
+
+<dialog class="share-dialog" data-share-dialog data-share-endpoint="/api/me/binders/@Uri.EscapeDataString(Model.Set.Id)/share">
+    <form method="dialog">
+        <h2>Compartilhar fichário</h2>
+        <p class="muted">Quem tiver o link vê este fichário, sem poder editar. Seu e-mail não aparece; só o primeiro nome e a inicial do sobrenome.</p>
+        <label class="toggle"><input type="checkbox" data-share-toggle @(Model.Share?.IsPublic == true ? "checked" : null)> Fichário público</label>
+        <div class="share-row" data-share-row hidden="@(Model.Share?.IsPublic == true ? null : "hidden")">
+            <input type="text" readonly data-share-url value="@(Model.Share is { IsPublic: true } s ? $"{Context.Request.Scheme}://{Context.Request.Host}/b/{s.Slug}" : "")">
+            <button type="button" class="btn btn-primary" data-copy>Copiar</button>
+        </div>
+        @if (Model.Share is { IsPublic: true } sh)
+        {
+            <p class="muted tiny">@sh.Views visualizações</p>
+        }
+        <p class="form-error" data-share-error hidden></p>
+        <div class="dialog-actions"><button class="btn btn-ghost">Fechar</button></div>
+    </form>
+</dialog>

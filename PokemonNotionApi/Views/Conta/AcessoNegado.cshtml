@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Acesso negado";
+    var motivo = ViewData["Motivo"] as string;
+    var (titulo, texto) = motivo switch
+    {
+        "convite" => ("Só com convite", "O Fichário é fechado: contas novas só entram pelo link de convite de alguém que já usa. Peça um convite e abra o link que receber."),
+        "convite-invalido" => ("Convite inválido", "Este convite já foi usado, venceu (vale 7 dias) ou foi cancelado. Peça um novo para quem te convidou."),
+        "bloqueado" => ("Conta bloqueada", "Sua conta foi bloqueada por um administrador."),
+        _ => ("Acesso negado", "Sua conta não tem permissão para esta área, ou foi bloqueada por um administrador.")
+    };
+}
+<section class="auth">
+    <div class="auth-card">
+        <span class="logo-mark big" aria-hidden="true"></span>
+        <h1>@titulo</h1>
+        <p class="muted">@texto</p>
+        <a class="btn btn-ghost" href="/">Voltar ao início</a>
+    </div>
+</section>

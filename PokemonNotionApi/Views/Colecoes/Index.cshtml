@@ -1,0 +1,23 @@
+@model CollectionsViewModel
+@{ ViewData["Title"] = "Coleções"; }
+<section class="wrap page-head">
+    <p class="eyebrow">Minhas coleções</p>
+    <h1>Coleções</h1>
+    <p class="lead">Escolha uma coleção para abrir o fichário. Cartas que você não tem aparecem apagadas.</p>
+</section>
+@if (Model.Series.Count == 0)
+{
+    <section class="wrap section"><p class="empty">Nenhuma coleção importada ainda. Um administrador pode importar em <b>Admin → Coleções</b>.</p></section>
+}
+@foreach (var group in Model.Series)
+{
+    <section class="wrap section">
+        <h2 class="series-title">@group.Key</h2>
+        <div class="set-grid">
+            @foreach (var s in group)
+            {
+                <partial name="_SetCard" model="s" />
+            }
+        </div>
+    </section>
+}

@@ -1,0 +1,15 @@
+@model SetProgress
+@{ var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR"); }
+<a class="set-card" href="/colecoes/@Model.Set.Id">
+    <span class="set-logo">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="@Model.Set.Name" loading="lazy"> }</span>
+    <span class="set-body">
+        <span class="set-series">@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? $" · {d.Year}" : "")</span>
+        <strong class="set-name">@Model.Set.Name</strong>
+        <progress max="100" value="@Model.Percent">@Model.Percent%</progress>
+        <span class="set-foot">
+            <span><b>@Model.Owned</b>/@Model.Set.Total cartas</span>
+            <span class="pct">@Model.Percent%</span>
+        </span>
+        <span class="set-value">@Model.Value.ToString("C", brl)</span>
+    </span>
+</a>

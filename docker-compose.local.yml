@@ -1,0 +1,22 @@
+# Ambiente local: só o banco. O app roda com `dotnet watch` (veja scripts/dev.sh).
+services:
+  mysql:
+    image: docker.io/library/mysql:8.4
+    container_name: fichario-mysql-local
+    environment:
+      - TZ=America/Sao_Paulo
+      - MYSQL_ROOT_PASSWORD=root-local
+      - MYSQL_DATABASE=fichario
+      - MYSQL_USER=fichario
+      - MYSQL_PASSWORD=fichario-local
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - fichario_mysql_local:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ufichario", "-pfichario-local"]
+      interval: 3s
+      retries: 30
+
+volumes:
+  fichario_mysql_local:

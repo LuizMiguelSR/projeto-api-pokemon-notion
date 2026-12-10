@@ -1,0 +1,8 @@
+@using PokemonNotionApi
+@using PokemonNotionApi.Models
+@using PokemonNotionApi.ViewModels
+@using PokemonNotionApi.Infrastructure.Extensions
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper *, PokemonNotionApi
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@inject PokemonNotionApi.Services.SeasonalThemeService Themes
