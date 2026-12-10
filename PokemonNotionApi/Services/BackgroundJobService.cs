@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 
 namespace PokemonNotionApi.Services;
 
-public sealed class BackgroundJobService(IServiceScopeFactory scopeFactory, ILogger<BackgroundJobService> logger)
+public sealed class BackgroundJobService(IServiceScopeFactory scopeFactory, IOperationLog operationLog, ILogger<BackgroundJobService> logger)
 {
     private readonly ConcurrentDictionary<string, BackgroundJobStatus> _jobs = new(StringComparer.OrdinalIgnoreCase);
 
@@ -49,11 +49,36 @@ public sealed class BackgroundJobService(IServiceScopeFactory scopeFactory, ILog
             finally
             {
                 job.FinishedAt = DateTimeOffset.UtcNow;
+                await operationLog.WriteAsync(LogTitle(job.Name), job.State == "completed", new
+                {
+                    job = job.Name,
+                    job.State,
+                    job.StartedAt,
+                    job.FinishedAt,
+                    job.Message,
+                    job.Result,
+                    job.Error
+                });
             }
         });
 
         return job;
     }
+
+    private static string LogTitle(string name) => name switch
+    {
+        "update-prices" => "Sincronizacao",
+        "import-set" => "Importacao",
+        "import-obsidian" => "Importacao Obsidian",
+        _ => name
+    };
+
+    public IReadOnlyList<BackgroundJobStatus> Recent(int count) =>
+        _jobs.Values.OrderByDescending(j => j.StartedAt).Take(count).ToList();
+
+    /// <summary>Evita disparar duas vezes o mesmo tipo de job ao mesmo tempo.</summary>
+    public BackgroundJobStatus? Running(string name) =>
+        _jobs.Values.FirstOrDefault(j => j.Name == name && j.State == "running");
 
     public BackgroundJobStatus? Get(string id)
     {

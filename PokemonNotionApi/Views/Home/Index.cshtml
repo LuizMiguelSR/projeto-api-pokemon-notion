@@ -1,0 +1,100 @@
+@model HomeViewModel
+@{
+    ViewData["BodyClass"] = "page-home";
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+}
+<section class="hero">
+    <div class="wrap hero-grid">
+        <div class="hero-copy">
+            <p class="eyebrow">Coleção Pokémon TCG</p>
+            <h1>Seu fichário de cartas, página por página.</h1>
+            <p class="lead">Marque o que você tem, veja o que falta em cada coleção, acompanhe o preço das cartas e compartilhe o fichário com um link.</p>
+            <div class="hero-actions">
+                @if (Model.IsSignedIn)
+                {
+                    <a class="btn btn-primary" href="/colecoes">Abrir minhas coleções</a>
+                    <a class="btn btn-ghost" href="/minhas-cartas">Minhas cartas</a>
+                }
+                else
+                {
+                    <a class="btn btn-primary" href="/entrar">Entrar com Google</a>
+                    <span class="muted tiny">Cadastro só por convite de quem já usa.</span>
+                }
+            </div>
+            @if (Model.IsSignedIn)
+            {
+                <dl class="hero-stats">
+                    <div><dt>Cartas</dt><dd>@Model.TotalOwned.ToString("N0", brl)</dd></div>
+                    <div><dt>Coleções</dt><dd>@Model.Sets.Count(s => s.Owned > 0)</dd></div>
+                    <div><dt>Valor estimado</dt><dd>@Model.TotalValue.ToString("C0", brl)</dd></div>
+                </dl>
+            }
+        </div>
+        <div class="hero-fan" aria-hidden="true">
+            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/001/high.webp" alt="">
+            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/025/high.webp" alt="">
+            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/006/high.webp" alt="">
+            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/151/high.webp" alt="">
+            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/007/high.webp" alt="">
+        </div>
+    </div>
+</section>
+
+@if (Model.IsSignedIn && Model.Sets.Count > 0)
+{
+    <section class="wrap section">
+        <div class="section-head">
+            <h2>Continue de onde parou</h2>
+            <a class="link" href="/colecoes">Todas as coleções →</a>
+        </div>
+        <div class="set-grid">
+            @foreach (var s in Model.Sets.Take(3))
+            {
+                <partial name="_SetCard" model="s" />
+            }
+        </div>
+    </section>
+}
+
+@if (Model.TopRated.Count > 0)
+{
+    <section class="wrap section">
+        <div class="section-head">
+            <h2>Mais bem avaliados</h2>
+            <span class="muted tiny">Fichários compartilhados, pela nota da comunidade</span>
+        </div>
+        <ol class="ranked-grid">
+            @{ var position = 0; }
+            @foreach (var (b, owner) in Model.TopRated)
+            {
+                position++;
+                <li>
+                    <a class="ranked-card" href="@b.Path">
+                        <span class="ranked-pos" aria-hidden="true">@position</span>
+                        <span class="ranked-art @(b.Kind == BinderKind.Set ? "is-logo" : null)">
+                            @if (b.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy"> }
+                            else { <span class="logo-mark" aria-hidden="true"></span> }
+                        </span>
+                        <span class="ranked-meta">
+                            <strong>@b.Title</strong>
+                            <span class="muted">de @owner · @(b.Kind == BinderKind.Set ? "Coleção" : "Fichário personalizado")</span>
+                            <span class="ranked-stars">
+                                @if (b.RatingCount > 0)
+                                {
+                                    <span class="stars" aria-hidden="true">@for (var i = 1; i <= 5; i++) { <i class="@(i <= (int)Math.Round(b.Average, MidpointRounding.AwayFromZero) ? "on" : null)">★</i> }</span>
+                                    <span class="sr-only">Nota</span>
+                                    <b>@b.Average.ToString("0.0", brl)</b>
+                                    <span class="muted tiny">(@b.RatingCount)</span>
+                                }
+                                else
+                                {
+                                    <span class="muted tiny">Sem avaliações · @b.Views.ToString("N0", brl) visitas</span>
+                                }
+                            </span>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ol>
+    </section>
+}

@@ -1,0 +1,34 @@
+@model (RatingSummary Rating, string ActionPath)
+@{
+    var r = Model.Rating;
+    var avg = r.Average.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+    var signedIn = User.GetUserId() is not null;
+}
+<div class="rating">
+    <div class="rating-summary" aria-label="@(r.Count == 0 ? "Sem avaliações" : $"Nota média {avg} de 5, {r.Count} avaliações")">
+        <span class="stars" aria-hidden="true">
+            @for (var i = 1; i <= 5; i++) { <i class="@(i <= r.RoundedAverage ? "on" : null)">★</i> }
+        </span>
+        @if (r.Count == 0) { <span class="muted tiny">Sem avaliações ainda</span> }
+        else { <strong>@avg</strong><span class="muted tiny">(@r.Count @(r.Count == 1 ? "avaliação" : "avaliações"))</span> }
+    </div>
+    @if (r.CanRate)
+    {
+        <form method="post" action="@Model.ActionPath" class="rate-form">
+            <fieldset>
+                <legend class="muted tiny">@(r.Mine is { } mine ? $"Sua nota: {mine}. Mudar:" : "Avalie este fichário:")</legend>
+                <div class="rate-stars">
+                    @for (var i = 5; i >= 1; i--)
+                    {
+                        <button type="submit" name="stars" value="@i" class="@(r.Mine >= i ? "on" : null)"
+                                title="@i @(i == 1 ? "estrela" : "estrelas")" aria-label="Dar @i @(i == 1 ? "estrela" : "estrelas")">★</button>
+                    }
+                </div>
+            </fieldset>
+        </form>
+    }
+    else if (!signedIn)
+    {
+        <a class="muted tiny" href="/entrar?returnUrl=@Uri.EscapeDataString(Context.Request.Path)">Entre para avaliar</a>
+    }
+</div>

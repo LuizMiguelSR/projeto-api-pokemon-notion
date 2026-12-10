@@ -51,7 +51,7 @@ def fetch(request):
         headless=True,
         solve_cloudflare=True,
         timeout=request["timeoutSeconds"] * 1000,
-        network_idle=True,
+        network_idle=False,  # wait_for_card_data já espera os preços; network idle trava em páginas com anúncios
         google_search=False,
         locale="pt-BR",
         extra_headers={"Accept-Language": request["acceptLanguage"]},

@@ -1,0 +1,37 @@
+@model IReadOnlyList<ConversationSummary>
+@{
+    ViewData["Title"] = "Mensagens";
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+}
+<section class="wrap page-head">
+    <p class="eyebrow">Mensagens</p>
+    <h1>Conversas</h1>
+    <p class="muted">Para começar uma conversa, abra o fichário compartilhado de alguém e use “Mandar mensagem”. Combine trocas com respeito: veja as <a href="/regras">regras</a>.</p>
+</section>
+<section class="wrap">
+    @if (Model.Count == 0)
+    {
+        <p class="empty">Nenhuma conversa ainda.</p>
+    }
+    else
+    {
+        <ul class="conversation-list">
+            @foreach (var c in Model)
+            {
+                <li>
+                    <a class="conversation @(c.Unread > 0 ? "is-unread" : null)" href="/mensagens/@c.Id">
+                        <span class="avatar" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(c.OtherName)</span>
+                        <span class="conversation-body">
+                            <strong>@c.OtherName</strong>
+                            <span class="muted">@(c.LastFromMe ? "Você: " : "")@c.Preview</span>
+                        </span>
+                        <span class="conversation-meta">
+                            <span class="muted tiny">@c.LastMessageAt.ToLocalTime().ToString("dd/MM HH:mm", brl)</span>
+                            @if (c.Unread > 0) { <span class="badge-count">@c.Unread</span> }
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+</section>

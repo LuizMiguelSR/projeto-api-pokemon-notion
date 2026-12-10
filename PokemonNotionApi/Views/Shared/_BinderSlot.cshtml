@@ -1,0 +1,32 @@
+@model BinderSlot
+@{
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var o = Model.Owned;
+    var viewerQty = ViewData["ViewerOwned"] is IReadOnlyDictionary<string, int> vo && vo.TryGetValue(Model.Card.Id, out var q) ? q : 0;
+}
+<li class="pocket @(Model.IsOwned ? "owned" : "missing") @(viewerQty > 0 ? "viewer-has" : null)"
+    data-viewer="@(viewerQty > 0 ? "mine" : "notmine")"
+    data-state="@(Model.IsOwned ? "owned" : "missing")"
+    data-name="@Model.Card.Name.ToLowerInvariant()"
+    data-card-id="@Model.Card.Id"
+    data-card-name="@Model.Card.Name"
+    data-normal="@(o?.Normal ?? 0)" data-foil="@(o?.Foil ?? 0)" data-reverse="@(o?.ReverseFoil ?? 0)">
+    @if (Model.Card.ImageUrl is { } img)
+    {
+        <img src="@img" alt="@Model.Card.Name" loading="lazy" decoding="async" width="245" height="342">
+    }
+    else
+    {
+        <span class="pocket-placeholder">@Model.Card.Name</span>
+    }
+    <span class="pocket-num">#@Model.Card.Number</span>
+    @if (viewerQty > 0)
+    {
+        <span class="pocket-mine" title="Você tem @viewerQty">✓ você tem ×@viewerQty</span>
+    }
+    <span class="pocket-qty" hidden="@(Model.IsOwned ? null : "hidden")">×@(o?.Quantity ?? 0)</span>
+    <span class="pocket-tip">
+        <strong>@Model.Card.Name</strong>
+        <span>@Model.Card.Rarity@(Model.Card.PriceNormal is { } p ? $" · {p.ToString("C", brl)}" : "")</span>
+    </span>
+</li>

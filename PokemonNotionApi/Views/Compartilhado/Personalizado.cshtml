@@ -1,0 +1,38 @@
+@model CustomBinderViewModel
+@{
+    (IReadOnlyList<BinderSlot>, string, string) contact = (Model.Slots, $"/f/{Model.Binder.Slug}", Model.OwnerName ?? "Colecionador");
+    (RatingSummary, string) rating = (Model.Rating, $"/f/{Model.Binder.Slug}/avaliar");
+    ViewData["Title"] = $"{Model.Binder.Name} de {Model.OwnerName}";
+    var url = $"{Context.Request.Scheme}://{Context.Request.Host}/f/{Model.Binder.Slug}";
+}
+<section class="wrap binder-head">
+    <div class="binder-title">
+        <span class="avatar avatar-lg" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(Model.OwnerName ?? "?")</span>
+        <div>
+            <p class="eyebrow">Fichário compartilhado</p>
+            <h1>@Model.Binder.Name <span class="muted">de @Model.OwnerName</span></h1>
+            @if (Model.Binder.Description is { } d) { <p class="muted binder-desc">@d</p> }
+        </div>
+    </div>
+    <div class="binder-stats">
+        <div class="stat"><span>Cartas</span><strong>@Model.Slots.Count</strong></div>
+        <partial name="_Rating" model="rating" />
+        @if (Model.ViewerOwned is not null)
+        {
+            <button type="button" class="btn btn-primary" data-open-dialog="#send-message">Mandar mensagem</button>
+        }
+        <button type="button" class="btn btn-ghost" data-copy-text="@url">Copiar link</button>
+        @if (Model.ViewerOwned is not null)
+        {
+            <button type="button" class="btn btn-ghost btn-sm report-link" data-open-dialog="#report-binder">Denunciar</button>
+        }
+    </div>
+</section>
+<section class="wrap">
+    <partial name="_Binder" model="Model" />
+</section>
+
+@if (Model.ViewerOwned is not null)
+{
+    <partial name="_BinderContact" model="contact" />
+}

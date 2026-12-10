@@ -1,0 +1,10 @@
+<label>Motivo
+    <select name="reason" required>
+        <option value="">Escolha…</option>
+        @foreach (var (value, label) in ReportReasons.All)
+        {
+            <option value="@value">@label</option>
+        }
+    </select>
+</label>
+<label>Detalhes (opcional) <textarea name="details" rows="3" maxlength="500"></textarea></label>

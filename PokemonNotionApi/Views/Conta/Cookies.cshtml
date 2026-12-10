@@ -1,0 +1,20 @@
+@{ ViewData["Title"] = "Cookies"; }
+<section class="wrap page-head">
+    <p class="eyebrow">Privacidade</p>
+    <h1>Cookies do Fichário</h1>
+    <p class="muted">Usamos só cookies necessários para o site funcionar com segurança. Nada de publicidade, rastreamento ou analytics, e nenhum cookie de terceiros além do login do Google.</p>
+</section>
+<section class="wrap">
+    <div class="panel"><div class="table-scroll">
+        <table class="data-table">
+            <thead><tr><th>Cookie</th><th>Para quê</th><th>Duração</th><th>Proteções</th></tr></thead>
+            <tbody>
+                <tr><td class="mono">Fichario.Auth</td><td>Mantém você logado. Leva só o id da conta e o id da sessão (cifrados); a sessão é conferida no servidor a cada acesso.</td><td>14 dias sem uso (máx. 30)</td><td>HttpOnly, Secure, SameSite=Lax, prefixo __Host-</td></tr>
+                <tr><td class="mono">Fichario.Csrf</td><td>Impede que outro site envie formulários em seu nome (CSRF).</td><td>Sessão do navegador</td><td>HttpOnly, Secure, SameSite=Strict, prefixo __Host-</td></tr>
+                <tr><td class="mono">Fichario.Msg</td><td>Leva avisos de uma página para a próxima (ex.: “carta adicionada”).</td><td>Até ser lido</td><td>HttpOnly, Secure, SameSite=Lax, prefixo __Host-</td></tr>
+                <tr><td class="mono">.AspNetCore.Correlation.*</td><td>Proteção do login com Google contra falsificação (só durante o login).</td><td>Minutos</td><td>HttpOnly, Secure</td></tr>
+            </tbody>
+        </table>
+    </div></div>
+    <p class="muted">Como são essenciais, não pedem consentimento (LGPD, art. 7º, V e IX). O aviso de cookies que aparece uma vez é lembrado no seu navegador (localStorage), sem criar cookie. Para encerrar o acesso de algum aparelho, veja <a href="/conta/sessoes">Sessões</a>.</p>
+</section>

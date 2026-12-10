@@ -5,6 +5,7 @@ namespace PokemonNotionApi.Services;
 
 public sealed class AutomaticSyncService(
     IServiceScopeFactory scopeFactory,
+    IOperationLog operationLog,
     IOptions<AutomaticSyncOptions> options,
     ILogger<AutomaticSyncService> logger) : BackgroundService
 {
@@ -27,9 +28,10 @@ public sealed class AutomaticSyncService(
                 {
                     logger.LogInformation("Starting automatic card price synchronization.");
                     using var scope = scopeFactory.CreateScope();
-                    var sync = scope.ServiceProvider.GetRequiredService<SyncService>();
-                    var result = await sync.SyncDatabaseAsync(null, stoppingToken);
+                    var prices = scope.ServiceProvider.GetRequiredService<PriceUpdateService>();
+                    var result = await prices.UpdateAsync(PriceScope.Daily, null, null, stoppingToken);
                     logger.LogInformation("Automatic card price synchronization finished: {@Result}", result);
+                    await operationLog.WriteAsync("Sincronizacao", result.Failed == 0, result, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -37,6 +39,7 @@ public sealed class AutomaticSyncService(
                 }
                 catch (Exception ex)
                 {
+                    await operationLog.WriteAsync("Sincronizacao", false, new { error = ex.GetType().Name, ex.Message }, stoppingToken);
                     logger.LogError(ex,
                         "Automatic card price synchronization failed. The next scheduled run will still execute.");
                 }

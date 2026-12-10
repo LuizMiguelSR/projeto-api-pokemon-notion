@@ -1,0 +1,45 @@
+@model SessionsViewModel
+@{
+    ViewData["Title"] = "Sessões";
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var others = Model.Sessions.Count(s => s.Id != Model.CurrentSessionId);
+}
+<section class="wrap page-head row">
+    <div>
+        <p class="eyebrow">Segurança da conta</p>
+        <h1>Onde você está logado</h1>
+        <p class="muted">Cada login abre uma sessão. Ela acaba depois de 14 dias sem uso ou 30 dias no total. Não reconhece algum aparelho? Encerre e ele precisa entrar de novo pelo Google.</p>
+    </div>
+    @if (others > 0)
+    {
+        <form method="post" action="/conta/sessoes/encerrar-outras" data-confirm="Encerrar as outras @others sessões? Só este aparelho continua logado.">
+            <button type="submit" class="btn btn-danger">Sair de todos os outros</button>
+        </form>
+    }
+</section>
+<section class="wrap">
+    <div class="panel"><div class="table-scroll">
+        <table class="data-table">
+            <thead><tr><th>Aparelho</th><th>Rede</th><th>Entrou em</th><th>Último uso</th><th>Expira</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var s in Model.Sessions)
+            {
+                var current = s.Id == Model.CurrentSessionId;
+                <tr>
+                    <td><strong>@s.Device</strong> @if (current) { <span class="pill pill-accent">Este aparelho</span> }</td>
+                    <td class="mono">@s.IpPrefix</td>
+                    <td>@s.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm", brl)</td>
+                    <td>@s.LastSeenAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm", brl)</td>
+                    <td>@s.ExpiresAt.ToLocalTime().ToString("dd/MM/yyyy", brl)</td>
+                    <td class="num">
+                        <form method="post" action="/conta/sessoes/@s.Id/encerrar" class="inline">
+                            <button type="submit" class="btn btn-ghost btn-sm">@(current ? "Sair" : "Encerrar")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+    <p class="muted tiny">Guardamos só o navegador, o sistema e o começo do IP (a rede), nunca o endereço completo.</p>
+</section>

@@ -1,0 +1,70 @@
+@model CardDetailViewModel
+@{
+    ViewData["Title"] = Model.Card.Name;
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    string Money(decimal? v) => v?.ToString("C", brl) ?? "—";
+}
+<section class="wrap card-detail">
+    <a class="back" href="/colecoes/@Model.Set.Id">← @Model.Set.Name</a>
+    <div class="card-detail-grid">
+        <div class="card-art">
+            @if ((Model.Card.ImageUrlLarge ?? Model.Card.ImageUrl) is { } img) { <img src="@img" alt="@Model.Card.Name"> }
+        </div>
+        <div>
+            <p class="eyebrow">@Model.Set.Name · #@Model.Card.Number</p>
+            <h1>@Model.Card.Name</h1>
+            <p class="muted">@Model.Card.Rarity@(Model.Card.Type is { Length: > 0 } t ? $" · {t}" : "")</p>
+
+            <div class="price-row">
+                <div class="stat"><span>Normal</span><strong>@Money(Model.Card.PriceNormal)</strong></div>
+                <div class="stat"><span>Foil</span><strong>@Money(Model.Card.PriceFoil)</strong></div>
+                <div class="stat"><span>Reverse</span><strong>@Money(Model.Card.PriceReverse)</strong></div>
+            </div>
+            <p class="muted tiny">@(Model.Card.PriceUpdatedAt is { } u ? $"Preço da Liga Pokémon atualizado em {u.ToLocalTime():dd/MM/yyyy HH:mm}" : "Preço ainda não consultado. A atualização roda uma vez por dia para cartas que alguém tem.")</p>
+
+            <div class="panel chart-panel">
+                <div class="panel-head"><h2>Histórico de preço</h2>
+                    <span class="legend"><i class="l-normal"></i>Normal <i class="l-foil"></i>Foil <i class="l-reverse"></i>Reverse</span>
+                </div>
+                @if (Model.Chart is { } c)
+                {
+                    <svg class="chart" viewBox="0 0 @c.Width @c.Height" role="img" aria-label="Histórico de preço">
+                        <line x1="0" y1="@(c.Height - 12)" x2="@c.Width" y2="@(c.Height - 12)" class="axis" />
+                        @if (c.NormalPoints.Length > 0) { <polyline points="@c.NormalPoints" class="s-normal" /> }
+                        @if (c.FoilPoints.Length > 0) { <polyline points="@c.FoilPoints" class="s-foil" /> }
+                        @if (c.ReversePoints.Length > 0) { <polyline points="@c.ReversePoints" class="s-reverse" /> }
+                    </svg>
+                    <div class="chart-foot muted tiny">
+                        <span>@c.From.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                        <span>mín. @Money(c.Min) · máx. @Money(c.Max)</span>
+                        <span>@c.To.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                    </div>
+                }
+                else
+                {
+                    <p class="empty">Ainda não há histórico suficiente para o gráfico.</p>
+                }
+            </div>
+
+            @if (Model.Owned is { } o)
+            {
+                <p class="owned-line">Você tem <b>@o.Normal</b> normal, <b>@o.Foil</b> foil e <b>@o.ReverseFoil</b> reverse · @o.Value.ToString("C", brl)</p>
+                @if (Model.Binders.Count > 0)
+                {
+                    <form method="post" action="/ficharios/adicionar" class="add-to-binder">
+                        <input type="hidden" name="cardId" value="@Model.Card.Id">
+                        <label class="sr-only" for="binderId">Fichário</label>
+                        <select id="binderId" name="binderId" required>
+                            @foreach (var b in Model.Binders) { <option value="@b.Id">@b.Name</option> }
+                        </select>
+                        <button type="submit" class="btn btn-ghost btn-sm">Pôr no fichário</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="muted tiny"><a href="/ficharios">Crie um fichário</a> para guardar esta carta junto com outras.</p>
+                }
+            }
+        </div>
+    </div>
+</section>

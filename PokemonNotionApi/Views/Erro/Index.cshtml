@@ -1,0 +1,10 @@
+@model ErrorViewModel
+@{ ViewData["Title"] = Model.Title; }
+<section class="auth">
+    <div class="auth-card">
+        <p class="eyebrow">Erro @Model.StatusCode</p>
+        <h1>@Model.Title</h1>
+        <p class="muted">@(Model.StatusCode == 404 ? "Esse endereço não existe ou o fichário deixou de ser público." : "Tente de novo em instantes.")</p>
+        <a class="btn btn-ghost" href="/">Voltar ao início</a>
+    </div>
+</section>

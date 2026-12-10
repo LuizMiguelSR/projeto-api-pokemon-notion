@@ -1,0 +1,59 @@
+@model AddCardsViewModel
+@{
+    ViewData["Title"] = "Adicionar cartas";
+}
+<section class="wrap page-head">
+    <p class="eyebrow">Adicionar cartas</p>
+    <h1>Qual carta você tem?</h1>
+    <p class="lead">Busque pelo nome em todas as coleções. Cada clique soma uma unidade; a coleção da carta entra no seu fichário automaticamente.</p>
+    <form method="get" action="/cartas/adicionar" class="add-search" role="search">
+        <label class="search big"><span class="sr-only">Nome da carta</span>
+            <input type="search" name="q" value="@Model.Query" placeholder="Ex.: Charizard, Pikachu ex, Treinadora…" minlength="2" maxlength="60" autofocus autocomplete="off">
+        </label>
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </form>
+</section>
+
+<section class="wrap section">
+    @if (Model.Error is { } error)
+    {
+        <p class="empty">@error</p>
+    }
+    else if (Model.Query.Length > 0 && Model.Results.Count == 0)
+    {
+        <p class="empty">Nenhuma carta encontrada para "@Model.Query".</p>
+    }
+    else if (Model.Results.Count > 0)
+    {
+        <p class="muted tiny result-count">@Model.Results.Count resultados</p>
+        <ul class="add-grid">
+            @foreach (var r in Model.Results)
+            {
+                var o = r.Owned;
+                <li class="add-card" data-add-card="@r.Card.Id">
+                    <div class="add-art">
+                        @if (r.Card.ImageUrl is { } img)
+                        {
+                            <img src="@img" alt="@r.Card.Name" loading="lazy" width="245" height="342">
+                        }
+                        else
+                        {
+                            <span class="pocket-placeholder">@r.Card.Name</span>
+                        }
+                        <span class="pocket-qty" data-total hidden="@(o is { Quantity: > 0 } ? null : "hidden")">×@(o?.Quantity ?? 0)</span>
+                    </div>
+                    <div class="add-info">
+                        <strong>@r.Card.Name</strong>
+                        <span class="muted">@r.Card.SetName · #@r.Card.Number</span>
+                    </div>
+                    <div class="add-actions" role="group" aria-label="Adicionar @r.Card.Name">
+                        <button type="button" class="chip" data-variant="Normal">+ Normal <b data-count="Normal">@(o?.Normal ?? 0)</b></button>
+                        <button type="button" class="chip" data-variant="Foil">+ Foil <b data-count="Foil">@(o?.Foil ?? 0)</b></button>
+                        <button type="button" class="chip" data-variant="Reverse">+ Reverse <b data-count="Reverse">@(o?.ReverseFoil ?? 0)</b></button>
+                    </div>
+                    <p class="form-error tiny" data-add-error hidden></p>
+                </li>
+            }
+        </ul>
+    }
+</section>
