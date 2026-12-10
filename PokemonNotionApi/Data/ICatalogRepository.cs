@@ -32,4 +32,6 @@ public interface ICatalogRepository
     Task<IReadOnlyList<PricePoint>> GetPriceHistoryAsync(string cardId, int limit, CancellationToken cancellationToken);
 
     Task<(int Sets, int Cards, int PublicBinders)> GetStatsAsync(CancellationToken cancellationToken);
+    /// <summary>Usuários ativos que têm a carta (para avisar de preço novo).</summary>
+    Task<IReadOnlyList<Guid>> GetOwnerIdsAsync(string cardId, CancellationToken cancellationToken);
 }

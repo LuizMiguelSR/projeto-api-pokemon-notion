@@ -28,12 +28,31 @@
                 </div>
                 @if (Model.Chart is { } c)
                 {
-                    <svg class="chart" viewBox="0 0 @c.Width @c.Height" role="img" aria-label="Histórico de preço">
-                        <line x1="0" y1="@(c.Height - 12)" x2="@c.Width" y2="@(c.Height - 12)" class="axis" />
-                        @if (c.NormalPoints.Length > 0) { <polyline points="@c.NormalPoints" class="s-normal" /> }
-                        @if (c.FoilPoints.Length > 0) { <polyline points="@c.FoilPoints" class="s-foil" /> }
-                        @if (c.ReversePoints.Length > 0) { <polyline points="@c.ReversePoints" class="s-reverse" /> }
-                    </svg>
+                    var chartData = System.Text.Json.JsonSerializer.Serialize(c.Points.Select(p => new
+                    {
+                        x = p.X, yn = p.YN, yf = p.YF, yr = p.YR, at = p.At.ToUnixTimeMilliseconds(), n = p.N, f = p.F, r = p.R
+                    }));
+                    <div class="chart-wrap" data-chart="@chartData" data-chart-width="@c.Width">
+                        <svg class="chart" viewBox="0 0 @c.Width @c.Height" role="img" tabindex="0"
+                             aria-label="Histórico de preço. Passe o mouse ou use as setas para ver o preço de cada data.">
+                            <line x1="0" y1="@(c.Height - 12)" x2="@c.Width" y2="@(c.Height - 12)" class="axis" />
+                            @if (c.NormalPoints.Length > 0) { <polyline points="@c.NormalPoints" class="s-normal" /> }
+                            @if (c.FoilPoints.Length > 0) { <polyline points="@c.FoilPoints" class="s-foil" /> }
+                            @if (c.ReversePoints.Length > 0) { <polyline points="@c.ReversePoints" class="s-reverse" /> }
+                            <g class="chart-hover" data-chart-hover hidden>
+                                <line class="chart-guide" x1="0" y1="0" x2="0" y2="@c.Height" data-guide />
+                                <circle r="4.5" class="dot-normal" data-dot="yn" />
+                                <circle r="4.5" class="dot-foil" data-dot="yf" />
+                                <circle r="4.5" class="dot-reverse" data-dot="yr" />
+                            </g>
+                        </svg>
+                        <div class="chart-tip" data-chart-tip hidden role="status" aria-live="polite">
+                            <strong data-tip-date></strong>
+                            <span class="tip-row" data-tip="n"><i class="l-normal"></i>Normal <b></b></span>
+                            <span class="tip-row" data-tip="f"><i class="l-foil"></i>Foil <b></b></span>
+                            <span class="tip-row" data-tip="r"><i class="l-reverse"></i>Reverse <b></b></span>
+                        </div>
+                    </div>
                     <div class="chart-foot muted tiny">
                         <span>@c.From.ToLocalTime().ToString("dd/MM/yyyy")</span>
                         <span>mín. @Money(c.Min) · máx. @Money(c.Max)</span>

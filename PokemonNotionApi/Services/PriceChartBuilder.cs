@@ -23,16 +23,22 @@ public static class PriceChartBuilder
         var to = history[^1].At;
         var span = Math.Max(1, (to - from).TotalSeconds);
 
+        double X(PricePoint p) => Math.Round(Pad + (Width - 2 * Pad) * (p.At - from).TotalSeconds / span, 1);
+        double? Y(decimal? v) => v is { } value
+            ? Math.Round(Height - Pad - (double)((value - min) / (max - min)) * (Height - 2 * Pad), 1)
+            : null;
+
         string Points(Func<PricePoint, decimal?> pick) => string.Join(' ', history
             .Where(p => pick(p).HasValue)
-            .Select(p =>
-            {
-                var x = Pad + (Width - 2 * Pad) * (p.At - from).TotalSeconds / span;
-                var y = Height - Pad - (double)((pick(p)!.Value - min) / (max - min)) * (Height - 2 * Pad);
-                return $"{x.ToString("0.#", CultureInfo.InvariantCulture)},{y.ToString("0.#", CultureInfo.InvariantCulture)}";
-            }));
+            .Select(p => $"{X(p).ToString("0.#", CultureInfo.InvariantCulture)},{Y(pick(p))!.Value.ToString("0.#", CultureInfo.InvariantCulture)}"));
 
         return new PriceChart(Width, Height, Points(p => p.Normal), Points(p => p.Foil), Points(p => p.Reverse),
-            min, max, from, to);
+            min, max, from, to)
+        {
+            Points = history
+                .Where(p => p.Normal.HasValue || p.Foil.HasValue || p.Reverse.HasValue)
+                .Select(p => new ChartPoint(X(p), Y(p.Normal), Y(p.Foil), Y(p.Reverse), p.At, p.Normal, p.Foil, p.Reverse))
+                .ToList()
+        };
     }
 }

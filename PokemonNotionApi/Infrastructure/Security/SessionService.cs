@@ -9,7 +9,7 @@ using PokemonNotionApi.Models;
 namespace PokemonNotionApi.Infrastructure.Security;
 
 /// <summary>Cria sessões no login, confere a cada requisição e revoga (derrubando o cache na hora).</summary>
-public sealed class SessionService(ISessionRepository sessions, IMemoryCache cache)
+public sealed class SessionService(ISessionRepository sessions, IMemoryCache cache, Realtime.LiveConnections live)
 {
     public const string SessionClaim = "fichario:sid";
     private static readonly TimeSpan CheckCache = TimeSpan.FromMinutes(1);
@@ -52,13 +52,18 @@ public sealed class SessionService(ISessionRepository sessions, IMemoryCache cac
     {
         var revoked = await sessions.RevokeAsync(sessionId, userId, cancellationToken);
         cache.Remove(CacheKey(sessionId));
+        live.AbortSession(sessionId);
         return revoked;
     }
 
     public async Task<int> RevokeAllAsync(Guid userId, Guid? except, CancellationToken cancellationToken)
     {
         var ids = await sessions.RevokeAllAsync(userId, except, cancellationToken);
-        foreach (var id in ids) cache.Remove(CacheKey(id));
+        foreach (var id in ids)
+        {
+            cache.Remove(CacheKey(id));
+            live.AbortSession(id);
+        }
         return ids.Count;
     }
 

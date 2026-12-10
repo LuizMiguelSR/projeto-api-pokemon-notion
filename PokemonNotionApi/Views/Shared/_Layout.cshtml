@@ -19,6 +19,18 @@
                     .UnreadCountAsync(me, Context.RequestAborted);
             });
     }
+    var openReports = 0;
+    if (User.IsAdmin())
+    {
+        var memory = Context.RequestServices.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>();
+        openReports = await Microsoft.Extensions.Caching.Memory.CacheExtensions.GetOrCreateAsync(memory,
+            PokemonNotionApi.Infrastructure.Realtime.LiveNotifier.OpenReportsCacheKey, entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
+                return Context.RequestServices.GetRequiredService<PokemonNotionApi.Data.IReportRepository>()
+                    .OpenCountAsync(Context.RequestAborted);
+            });
+    }
 }
 <!doctype html>
 <html lang="pt-BR" data-theme="@(theme?.Id ?? "padrao")">
@@ -27,6 +39,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noai, noimageai">
     <meta name="csrf-token" content="@csrf">
+    @if (signedIn)
+    {
+        <meta name="live-hub" content="@PokemonNotionApi.Infrastructure.Realtime.FicharioHub.Path">
+    }
     <title>@(ViewData["Title"] is string t ? $"{t} · Fichário" : "Fichário · Coleção Pokémon TCG")</title>
     <link rel="icon" type="image/svg+xml" href="/pokeball.svg">
     <link rel="stylesheet" href="~/app/site.css" asp-append-version="true">
@@ -48,11 +64,11 @@
                     <a class="@Active("/colecoes")" href="/colecoes">Coleções</a>
                     <a class="@Active("/minhas-cartas")" href="/minhas-cartas">Minhas cartas</a>
                     <a class="@Active("/ficharios")" href="/ficharios">Fichários</a>
-                    <a class="@Active("/mensagens")" href="/mensagens"><span>Mensagens</span>@if (unread > 0) { <span class="badge-count" aria-label="@unread não lidas">@unread</span> }</a>
+                    <a class="@Active("/mensagens")" href="/mensagens" data-nav="messages"><span>Mensagens</span>@if (unread > 0) { <span class="badge-count" aria-label="@unread não lidas">@unread</span> }</a>
                     <a class="@Active("/convites")" href="/convites">Convites</a>
                     @if (User.IsAdmin())
                     {
-                        <a class="@Active("/admin")" href="/admin">Admin</a>
+                        <a class="@Active("/admin")" href="/admin" data-nav="admin"><span>Admin</span>@if (openReports > 0) { <span class="badge-count" aria-label="@openReports denúncias abertas">@openReports</span> }</a>
                     }
                 }
             </nav>
@@ -70,6 +86,7 @@
                     </summary>
                     <div class="user-dropdown">
                         <a href="/conta/sessoes">Sessões e segurança</a>
+                        <button type="button" data-enable-notifications hidden>Ativar notificações</button>
                         <form method="post" action="/auth/logout">
                             <button type="submit">Sair</button>
                         </form>
@@ -102,6 +119,11 @@
         <p>Usamos só cookies essenciais (login e segurança). Sem rastreamento nem publicidade. <a href="/cookies">Saiba mais</a></p>
         <button type="button" class="btn btn-primary btn-sm" data-cookie-ok>Entendi</button>
     </div>
+    <div class="toast-stack" data-toasts aria-live="polite" aria-atomic="false"></div>
+    @if (signedIn)
+    {
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    }
     <script src="~/app/site.js" asp-append-version="true"></script>
 </body>
 </html>

@@ -246,12 +246,15 @@
   const reportDialog = document.querySelector("[data-report-dialog]");
   if (reportDialog) {
     const form = reportDialog.querySelector("[data-report-form]");
-    document.querySelectorAll("[data-report-message]").forEach((btn) => btn.addEventListener("click", () => {
+    // Delegação: vale também para mensagens que chegam em tempo real.
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest?.("[data-report-message]");
+      if (!btn) return;
       const id = btn.dataset.reportMessage;
       if (!/^[0-9]{1,18}$/.test(id)) return;
       form.action = "/mensagens/denunciar/" + id;
       reportDialog.showModal();
-    }));
+    });
   }
   // Conversa abre já no fim.
   document.querySelector(".chat-reply textarea")?.scrollIntoView({ block: "end" });
@@ -322,5 +325,272 @@
       else window.location.reload();
     };
     setTimeout(poll, 3000);
+  }
+
+  // ---------- Gráfico de preço: preço da data sob o mouse/dedo, ou pelas setas do teclado ----------
+  document.querySelectorAll("[data-chart]").forEach((wrap) => {
+    let points;
+    try { points = JSON.parse(wrap.dataset.chart); } catch { return; }
+    if (!Array.isArray(points) || points.length === 0) return;
+    const width = Number(wrap.dataset.chartWidth) || 720;
+    const svg = wrap.querySelector("svg");
+    const hover = wrap.querySelector("[data-chart-hover]");
+    const guide = wrap.querySelector("[data-guide]");
+    const tip = wrap.querySelector("[data-chart-tip]");
+    const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    let index = points.length - 1;
+
+    const show = (i) => {
+      index = Math.max(0, Math.min(points.length - 1, i));
+      const p = points[index];
+      guide.setAttribute("x1", p.x); guide.setAttribute("x2", p.x);
+      hover.querySelectorAll("[data-dot]").forEach((dot) => {
+        const y = p[dot.dataset.dot];
+        dot.style.display = typeof y === "number" ? "" : "none";
+        if (typeof y === "number") { dot.setAttribute("cx", p.x); dot.setAttribute("cy", y); }
+      });
+      tip.querySelector("[data-tip-date]").textContent = dateFmt.format(new Date(p.at));
+      for (const key of ["n", "f", "r"]) {
+        const row = tip.querySelector(`[data-tip="${key}"]`);
+        row.hidden = typeof p[key] !== "number";
+        if (!row.hidden) row.querySelector("b").textContent = money.format(p[key]);
+      }
+      hover.hidden = false; tip.hidden = false;
+      // Caixinha acompanha o ponto, sem sair do gráfico.
+      const box = svg.getBoundingClientRect();
+      const px = (p.x / width) * box.width;
+      const tipW = tip.offsetWidth;
+      tip.style.left = `${Math.max(0, Math.min(box.width - tipW, px - tipW / 2))}px`;
+    };
+    const hide = () => { hover.hidden = true; tip.hidden = true; };
+    const nearest = (clientX) => {
+      const box = svg.getBoundingClientRect();
+      const x = ((clientX - box.left) / box.width) * width;
+      let best = 0;
+      for (let i = 1; i < points.length; i++) if (Math.abs(points[i].x - x) < Math.abs(points[best].x - x)) best = i;
+      return best;
+    };
+    svg.addEventListener("pointermove", (e) => show(nearest(e.clientX)));
+    svg.addEventListener("pointerdown", (e) => show(nearest(e.clientX)));
+    svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+    svg.addEventListener("focus", () => show(index));
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") { e.preventDefault(); show(index - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); show(index + 1); }
+      else if (e.key === "Home") { e.preventDefault(); show(0); }
+      else if (e.key === "End") { e.preventDefault(); show(points.length - 1); }
+      else if (e.key === "Escape") hide();
+    });
+  });
+
+  // ---------- Tempo real (SignalR/WebSocket): mensagens, "lida", contadores, denúncias e preços ----------
+  const hubPath = document.querySelector('meta[name="live-hub"]')?.content;
+  const toasts = document.querySelector("[data-toasts]");
+  const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const CARD_ID = /^[a-z0-9.\-]{1,48}$/i;
+  const BINDER_PATH = /^\/[bf]\/[a-z0-9-]{3,40}$/;
+  const baseTitle = document.title.replace(/^\(\d+\) /, "");
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const fmtTime = (iso) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+
+  const toast = (title, body, href) => {
+    if (!toasts) return;
+    const t = el(href ? "a" : "div", "toast");
+    if (href) t.href = href;
+    t.append(el("strong", null, title));
+    if (body) t.append(el("span", null, body));
+    const close = el("button", "toast-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Fechar aviso");
+    close.addEventListener("click", (e) => { e.preventDefault(); t.remove(); });
+    t.append(close);
+    toasts.append(t);
+    while (toasts.children.length > 4) toasts.firstElementChild.remove();
+    setTimeout(() => t.classList.add("is-leaving"), 7000);
+    setTimeout(() => t.remove(), 7600);
+  };
+
+  const setBadge = (nav, count, label) => {
+    const link = document.querySelector(`[data-nav="${nav}"]`);
+    if (!link) return;
+    let badge = link.querySelector(".badge-count");
+    if (count > 0) {
+      if (!badge) { badge = el("span", "badge-count"); link.append(badge); }
+      badge.textContent = String(count);
+      badge.setAttribute("aria-label", `${count} ${label}`);
+    } else badge?.remove();
+  };
+  const setUnread = (count) => {
+    setBadge("messages", count, "não lidas");
+    document.title = count > 0 ? `(${count}) ${baseTitle}` : baseTitle;
+  };
+  const initialUnread = Number(document.querySelector('[data-nav="messages"] .badge-count')?.textContent ?? 0);
+  if (initialUnread > 0) setUnread(initialUnread);
+
+  // Notificação do sistema (só se a pessoa ativar; o navegador exige um clique para pedir).
+  const canNotify = "Notification" in window && window.isSecureContext;
+  const notifyButtons = document.querySelectorAll("[data-enable-notifications]");
+  const refreshNotifyButtons = () => {
+    const show = canNotify && Notification.permission === "default";
+    notifyButtons.forEach((b) => { b.hidden = !show; });
+    document.querySelectorAll("[data-notify-hint]").forEach((h) => { h.hidden = !show; });
+  };
+  notifyButtons.forEach((b) => b.addEventListener("click", async () => {
+    try { await Notification.requestPermission(); } catch { /* navegador sem suporte */ }
+    refreshNotifyButtons();
+    if (Notification.permission === "granted") toast("Notificações ativadas", "Você vai ser avisado de mensagens novas.");
+  }));
+  refreshNotifyButtons();
+  const systemNotify = (title, body, href, tag) => {
+    if (!canNotify || Notification.permission !== "granted" || document.visibilityState === "visible") return false;
+    try {
+      const n = new Notification(title, { body, tag, icon: "/pokeball.svg" });
+      n.onclick = () => { window.focus(); if (href) window.location.href = href; n.close(); };
+      return true;
+    } catch { return false; }
+  };
+
+  const chat = document.querySelector("[data-conversation-id]");
+  const chatId = chat?.dataset.conversationId;
+  const chatList = chat?.querySelector(".chat-list");
+
+  const renderMessage = (m) => {
+    const li = el("li", "chat-msg" + (m.mine ? " is-mine" : ""));
+    li.dataset.messageId = String(m.id);
+    const bubble = el("div", "chat-bubble");
+    bubble.append(el("p", "chat-text", m.body));
+    const cards = (m.cards || []).filter((c) => CARD_ID.test(c.id));
+    if (cards.length) {
+      const ul = el("ul", "chat-cards");
+      for (const c of cards) {
+        const a = el("a");
+        a.href = "/cartas/" + encodeURIComponent(c.id);
+        a.title = c.name;
+        if (typeof c.imageUrl === "string" && c.imageUrl.startsWith("https://")) {
+          const img = el("img");
+          img.src = c.imageUrl; img.alt = c.name; img.width = 245; img.height = 342; img.loading = "lazy";
+          a.append(img);
+        }
+        a.append(el("span", null, c.name));
+        const item = el("li"); item.append(a); ul.append(item);
+      }
+      bubble.append(ul);
+    }
+    const meta = el("div", "chat-meta");
+    meta.append(el("span", null, fmtTime(m.createdAt)));
+    if (typeof m.contextPath === "string" && BINDER_PATH.test(m.contextPath)) {
+      const via = el("a", null, "via fichário"); via.href = m.contextPath; meta.append(via);
+    }
+    if (m.mine) {
+      const read = el("span", null, "· lida"); read.dataset.readMark = ""; read.hidden = true; meta.append(read);
+    } else {
+      const rep = el("button", "link-btn", "Denunciar"); rep.type = "button"; rep.dataset.reportMessage = String(m.id);
+      meta.append(rep);
+    }
+    bubble.append(meta);
+    li.append(bubble);
+    return li;
+  };
+
+  const updateConversationList = (m) => {
+    if (window.location.pathname !== "/mensagens") return false;
+    const list = document.querySelector("[data-conversation-list]");
+    if (!list) { window.location.reload(); return true; } // primeira conversa: lista ainda vazia
+    const link = list.querySelector(`[data-conversation="${m.conversationId}"]`);
+    if (!link) { window.location.reload(); return true; }
+    link.querySelector("[data-preview]").textContent = (m.mine ? "Você: " : "") + m.body.slice(0, 90) + (m.body.length > 90 ? "…" : "");
+    link.querySelector("[data-time]").textContent = fmtTime(m.createdAt);
+    if (!m.mine) {
+      link.classList.add("is-unread");
+      const metaBox = link.querySelector(".conversation-meta");
+      let b = metaBox.querySelector(".badge-count");
+      if (!b) { b = el("span", "badge-count", "0"); metaBox.append(b); }
+      b.textContent = String(Number(b.textContent) + 1);
+    }
+    list.prepend(link.closest("li"));
+    return true;
+  };
+
+  if (hubPath && window.signalR) {
+    const connection = new signalR.HubConnectionBuilder()
+      .withUrl(hubPath)
+      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000, 60000])
+      .configureLogging(signalR.LogLevel.None)
+      .build();
+
+    connection.on("message", (m) => {
+      if (!m || !GUID.test(m.conversationId) || typeof m.body !== "string") return;
+      if (chatId && chatId === m.conversationId && chatList) {
+        if (chatList.querySelector(`[data-message-id="${m.id}"]`)) return; // já está (ex.: minha própria resposta)
+        chatList.append(renderMessage(m));
+        chatList.lastElementChild.scrollIntoView({ block: "end", behavior: "smooth" });
+        if (!m.mine && document.visibilityState === "visible") connection.invoke("MarkRead", m.conversationId).catch(() => {});
+        if (!m.mine) systemNotify(`Mensagem de ${m.senderName}`, m.body.slice(0, 120), "/mensagens/" + m.conversationId, m.conversationId);
+        return;
+      }
+      updateConversationList(m);
+      if (m.mine) return;
+      const href = "/mensagens/" + m.conversationId;
+      const preview = m.body.length > 120 ? m.body.slice(0, 120) + "…" : m.body;
+      const cards = (m.cards || []).length;
+      const extra = cards ? ` (${cards} ${cards === 1 ? "carta marcada" : "cartas marcadas"})` : "";
+      if (!systemNotify(`Mensagem de ${m.senderName}`, preview + extra, href, m.conversationId))
+        toast(`Nova mensagem de ${m.senderName}`, preview + extra, href);
+    });
+
+    // Conversa aberta em segundo plano: marca como lida ao voltar para a aba.
+    document.addEventListener("visibilitychange", () => {
+      if (chatId && document.visibilityState === "visible" && connection.state === "Connected")
+        connection.invoke("MarkRead", chatId).catch(() => {});
+    });
+
+    connection.on("read", (conversationId) => {
+      if (chatId !== conversationId) return;
+      chat.querySelectorAll(".chat-msg.is-mine [data-read-mark]").forEach((r) => { r.hidden = false; });
+    });
+    connection.on("unread", (count) => { if (Number.isInteger(count)) setUnread(count); });
+    connection.on("reports", (open) => {
+      if (!Number.isInteger(open)) return;
+      const before = Number(document.querySelector('[data-nav="admin"] .badge-count')?.textContent ?? 0);
+      setBadge("admin", open, "denúncias abertas");
+      const kpi = document.querySelector('a.kpi-link[href="/admin/denuncias"] strong');
+      if (kpi) { kpi.textContent = String(open); kpi.parentElement.classList.toggle("is-alert", open > 0); }
+      if (open > before) toast("Nova denúncia", "Uma denúncia aguarda avaliação.", "/admin/denuncias");
+    });
+
+    // Preços: junta várias atualizações num aviso só.
+    let priceBatch = [];
+    let priceTimer = 0;
+    connection.on("price", (p) => {
+      if (!p || !CARD_ID.test(p.cardId)) return;
+      priceBatch.push(p);
+      clearTimeout(priceTimer);
+      priceTimer = setTimeout(() => {
+        const batch = priceBatch; priceBatch = [];
+        if (batch.length === 1) {
+          const b = batch[0];
+          const value = [b.normal, b.foil, b.reverse].find((v) => typeof v === "number");
+          toast("Preço atualizado", `${b.name}${value != null ? ": " + brl.format(value) : ""}`, "/cartas/" + encodeURIComponent(b.cardId));
+        } else toast("Preços atualizados", `${batch.length} cartas suas ganharam preço novo.`, "/minhas-cartas");
+      }, 4000);
+    });
+
+    connection.onclose(() => { /* sessão encerrada ou servidor fora: a próxima página reconecta */ });
+    connection.start()
+      .then(() => { if (chatId && document.visibilityState === "visible") connection.invoke("MarkRead", chatId).catch(() => {}); })
+      .catch(() => {});
   }
 })();
