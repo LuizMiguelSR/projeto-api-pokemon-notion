@@ -76,7 +76,7 @@ public sealed partial class CartasController(ICatalogRepository catalog, ICustom
             Owned = slot?.Owned,
             History = history,
             Chart = PriceChartBuilder.Build(history),
-            Binders = slot?.IsOwned == true ? await customBinders.ListAsync(userId, cancellationToken) : []
+            Binders = await customBinders.ListAsync(userId, cancellationToken)
         });
     }
 }

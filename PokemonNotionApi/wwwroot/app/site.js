@@ -231,6 +231,42 @@
     }));
   });
 
+  // ---------- Página da carta: + / − por versão ----------
+  document.querySelectorAll("[data-card-copies]").forEach((box) => {
+    const id = box.dataset.cardCopies;
+    const summary = box.querySelector("[data-copies-summary]");
+    const error = box.querySelector("[data-copies-error]");
+    const ownedOnly = document.querySelector("[data-owned-only]");
+    const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const price = (k) => { const v = Number.parseFloat(box.dataset[k]); return Number.isFinite(v) ? v : null; };
+    const pn = price("priceNormal"), pf = price("priceFoil"), pr = price("priceReverse");
+    const buttons = box.querySelectorAll("[data-copy-variant]");
+    buttons.forEach((btn) => btn.addEventListener("click", async () => {
+      buttons.forEach((b) => { b.disabled = true; });
+      error.hidden = true;
+      let result = null;
+      try {
+        result = await postJson(`/api/me/cards/${encodeURIComponent(id)}/adjust`,
+          { variant: btn.dataset.copyVariant, delta: Number(btn.dataset.delta) });
+      } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+      }
+      const counts = result
+        ? { Normal: result.normal, Foil: result.foil, Reverse: result.reverse }
+        : Object.fromEntries(["Normal", "Foil", "Reverse"].map((v) => [v, Number(box.querySelector(`[data-copy-count="${v}"]`).textContent)]));
+      for (const [v, n] of Object.entries(counts)) box.querySelector(`[data-copy-count="${v}"]`).textContent = String(n);
+      buttons.forEach((b) => { b.disabled = b.dataset.delta === "-1" && counts[b.dataset.copyVariant] === 0; });
+      if (!result) return;
+      const total = result.quantity;
+      const value = result.normal * (pn ?? 0) + result.foil * (pf ?? pn ?? 0) + result.reverse * (pr ?? pn ?? 0);
+      summary.textContent = total > 0 ? `${total} ${total === 1 ? "cópia" : "cópias"} · ${money.format(value)}` : "Você ainda não tem esta carta";
+      if (ownedOnly) ownedOnly.hidden = total === 0;
+      box.classList.add("is-added");
+      setTimeout(() => box.classList.remove("is-added"), 600);
+    }));
+  });
+
   // ---------- Diálogos simples e confirmações ----------
   document.querySelectorAll("[data-open-dialog]").forEach((btn) => btn.addEventListener("click", () => {
     const dialog = document.querySelector(btn.dataset.openDialog);

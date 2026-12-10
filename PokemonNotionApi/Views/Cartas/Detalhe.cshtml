@@ -65,9 +65,36 @@
                 }
             </div>
 
-            @if (Model.Owned is { } o)
-            {
-                <p class="owned-line">Você tem <b>@o.Normal</b> normal, <b>@o.Foil</b> foil e <b>@o.ReverseFoil</b> reverse · @o.Value.ToString("C", brl)</p>
+            @{
+                var o = Model.Owned;
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                var owned = (o?.Quantity ?? 0) > 0;
+            }
+            <div class="panel my-copies" data-card-copies="@Model.Card.Id"
+                 data-price-normal="@(Model.Card.PriceNormal?.ToString(inv))"
+                 data-price-foil="@(Model.Card.PriceFoil?.ToString(inv))"
+                 data-price-reverse="@(Model.Card.PriceReverse?.ToString(inv))">
+                <div class="panel-head">
+                    <h2>Na sua coleção</h2>
+                    <span class="muted" data-copies-summary>@(owned ? $"{o!.Quantity} {(o.Quantity == 1 ? "cópia" : "cópias")} · {o.Value.ToString("C", brl)}" : "Você ainda não tem esta carta")</span>
+                </div>
+                <div class="copies-grid">
+                    @foreach (var (variant, label, qty) in new[] { ("Normal", "Normal", o?.Normal ?? 0), ("Foil", "Foil", o?.Foil ?? 0), ("Reverse", "Reverse", o?.ReverseFoil ?? 0) })
+                    {
+                        <div class="copy-row">
+                            <span class="copy-label"><i class="l-@variant.ToLowerInvariant()"></i>@label</span>
+                            <div class="stepper" role="group" aria-label="Quantidade @label">
+                                <button type="button" class="step" data-copy-variant="@variant" data-delta="-1" aria-label="Tirar uma @label" disabled="@(qty == 0 ? "disabled" : null)">−</button>
+                                <b data-copy-count="@variant" aria-live="polite">@qty</b>
+                                <button type="button" class="step step-add" data-copy-variant="@variant" data-delta="1" aria-label="Adicionar uma @label">+</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <p class="form-error tiny" data-copies-error hidden></p>
+            </div>
+
+            <div data-owned-only hidden="@(owned ? null : "hidden")">
                 @if (Model.Binders.Count > 0)
                 {
                     <form method="post" action="/ficharios/adicionar" class="add-to-binder">
@@ -83,7 +110,7 @@
                 {
                     <p class="muted tiny"><a href="/ficharios">Crie um fichário</a> para guardar esta carta junto com outras.</p>
                 }
-            }
+            </div>
         </div>
     </div>
 </section>
