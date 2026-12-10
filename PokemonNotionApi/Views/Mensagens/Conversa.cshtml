@@ -13,12 +13,12 @@
         </div>
     </div>
 </section>
-<section class="wrap chat">
+<section class="wrap chat" data-conversation-id="@Model.ConversationId">
     <ol class="chat-list">
         @foreach (var m in Model.Messages)
         {
             var mine = m.SenderId == Model.CurrentUserId;
-            <li class="chat-msg @(mine ? "is-mine" : null)">
+            <li class="chat-msg @(mine ? "is-mine" : null)" data-message-id="@m.Id">
                 <div class="chat-bubble">
                     <p class="chat-text">@m.Body</p>
                     @if (m.Cards.Count > 0)
@@ -38,7 +38,7 @@
                     <div class="chat-meta">
                         <span>@m.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm", brl)</span>
                         @if (m.ContextPath is { } ctx) { <a href="@ctx">via fichário</a> }
-                        @if (mine && m.ReadAt is not null) { <span>· lida</span> }
+                        @if (mine) { <span data-read-mark @(m.ReadAt is null ? "hidden" : null)>· lida</span> }
                         @if (!mine)
                         {
                             <button type="button" class="link-btn" data-report-message="@m.Id">Denunciar</button>

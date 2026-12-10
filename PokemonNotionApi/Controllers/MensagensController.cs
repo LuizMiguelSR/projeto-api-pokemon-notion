@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Caching.Memory;
 using PokemonNotionApi.Data;
 using PokemonNotionApi.Infrastructure.Extensions;
 using PokemonNotionApi.Models;
@@ -19,12 +18,12 @@ public sealed partial class MensagensController(
     IUserRepository users,
     ICatalogRepository catalog,
     ICustomBinderRepository customBinders,
-    IMemoryCache cache) : Controller
+    Infrastructure.Realtime.LiveNotifier live) : Controller
 {
     [GeneratedRegex("^[a-z0-9-]{3,40}$")]
     private static partial Regex SlugPattern();
 
-    public static string UnreadCacheKey(Guid userId) => $"unread:{userId}";
+    public static string UnreadCacheKey(Guid userId) => Infrastructure.Realtime.LiveNotifier.UnreadCacheKey(userId);
 
     [HttpGet("mensagens")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
@@ -36,7 +35,7 @@ public sealed partial class MensagensController(
         var userId = User.GetUserId()!.Value;
         var thread = await messages.OpenAsync(id, userId, cancellationToken);
         if (thread is null) return NotFound();
-        cache.Remove(UnreadCacheKey(userId));
+        await live.ConversationReadAsync(id, userId, thread.Value.OtherUserId, CancellationToken.None);
 
         var other = await users.GetAsync(thread.Value.OtherUserId, cancellationToken);
         return View(new ConversationViewModel
@@ -92,6 +91,7 @@ public sealed partial class MensagensController(
     {
         if (!ValidReport(reason, details)) return RedirectToAction(nameof(Conversa), new { id = conversationId });
         var result = await reports.ReportMessageAsync(User.GetUserId()!.Value, messageId, reason!, Clean(details), cancellationToken);
+        if (result == ReportResult.Created) await live.ReportsChangedAsync(reports, CancellationToken.None);
         TempData["Flash"] = ReportFlash(result);
         return RedirectToAction(nameof(Conversa), new { id = conversationId });
     }
@@ -114,6 +114,7 @@ public sealed partial class MensagensController(
         if (!ValidReport(reason, details)) return LocalRedirect(back);
         var result = await reports.ReportBinderAsync(User.GetUserId()!.Value, kind, slug, reason!, Clean(details), cancellationToken);
         if (result == ReportResult.NotFound) return NotFound();
+        if (result == ReportResult.Created) await live.ReportsChangedAsync(reports, CancellationToken.None);
         TempData["Flash"] = ReportFlash(result);
         TempData["JustRated"] = true; // não conta como nova visita
         return LocalRedirect(back);
@@ -134,8 +135,9 @@ public sealed partial class MensagensController(
             return null;
         }
 
-        var (result, conversationId) = await messages.SendAsync(senderId, recipientId, text, cards, kind, slug, cancellationToken);
-        cache.Remove(UnreadCacheKey(recipientId));
+        var (result, conversationId, sent) = await messages.SendAsync(senderId, recipientId, text, cards, kind, slug, cancellationToken);
+        if (result == SendResult.Sent && conversationId is { } conv && sent is not null)
+            await live.MessageSentAsync(conv, senderId, recipientId, sent, CancellationToken.None);
         TempData["Flash"] = result switch
         {
             SendResult.Sent => "Mensagem enviada.",

@@ -59,6 +59,13 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISessionRepository, SessionRepository>();
         services.AddSingleton<SessionService>();
         services.AddSingleton<IMessageRepository, MessageRepository>();
+        services.AddSingleton<Realtime.LiveConnections>();
+        services.AddSingleton<Realtime.LiveNotifier>();
+        services.AddSignalR(o =>
+        {
+            o.MaximumReceiveMessageSize = 4 * 1024; // o navegador só manda "li a conversa X"
+            o.EnableDetailedErrors = false;
+        });
         services.AddSingleton<IReportRepository, ReportRepository>();
         services.AddSingleton<CardPriceHistoryRepository>();
         services.AddSingleton<BackgroundJobService>();

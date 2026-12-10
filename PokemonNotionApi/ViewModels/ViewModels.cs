@@ -65,7 +65,14 @@ public sealed class CardDetailViewModel
 
 /// <summary>Gráfico de preço montado no servidor (SVG sem JS, compatível com a CSP).</summary>
 public sealed record PriceChart(int Width, int Height, string NormalPoints, string FoilPoints, string ReversePoints,
-    decimal Min, decimal Max, DateTimeOffset From, DateTimeOffset To);
+    decimal Min, decimal Max, DateTimeOffset From, DateTimeOffset To)
+{
+    /// <summary>Cada captura, com a posição no gráfico, para o tooltip ao passar o mouse.</summary>
+    public IReadOnlyList<ChartPoint> Points { get; init; } = [];
+}
+
+/// <summary>x/y no sistema do viewBox; n/f/r em reais (null = sem preço naquela captura).</summary>
+public sealed record ChartPoint(double X, double? YN, double? YF, double? YR, DateTimeOffset At, decimal? N, decimal? F, decimal? R);
 
 public sealed record AddCardResult(TcgDexSearchResult Card, OwnedCard? Owned);
 

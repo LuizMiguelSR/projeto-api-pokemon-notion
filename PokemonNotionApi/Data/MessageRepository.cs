@@ -10,11 +10,11 @@ public sealed class MessageRepository(
 {
     public const string BodyField = "message";
 
-    public async Task<(SendResult Result, Guid? ConversationId)> SendAsync(
+    public async Task<(SendResult Result, Guid? ConversationId, ChatMessage? Message)> SendAsync(
         Guid senderId, Guid recipientId, string body, IReadOnlyCollection<string> cardIds,
         string? contextKind, string? contextSlug, CancellationToken cancellationToken)
     {
-        if (senderId == recipientId) return (SendResult.NotAllowed, null);
+        if (senderId == recipientId) return (SendResult.NotAllowed, null, null);
         var now = DateTime.UtcNow;
         await using var connection = await db.OpenAsync(cancellationToken);
 
@@ -30,9 +30,9 @@ public sealed class MessageRepository(
             check.Parameters.AddWithValue("@hour", now.AddHours(-1));
             await using var reader = await check.ExecuteReaderAsync(cancellationToken);
             await reader.ReadAsync(cancellationToken);
-            if (Convert.ToInt32(reader.GetValue(0)) == 0) return (SendResult.NotAllowed, null);
-            if (Convert.ToInt32(reader.GetValue(1)) == 0) return (SendResult.RecipientUnavailable, null);
-            if (Convert.ToInt32(reader.GetValue(2)) >= IMessageRepository.MaxPerHour) return (SendResult.RateLimited, null);
+            if (Convert.ToInt32(reader.GetValue(0)) == 0) return (SendResult.NotAllowed, null, null);
+            if (Convert.ToInt32(reader.GetValue(1)) == 0) return (SendResult.RecipientUnavailable, null, null);
+            if (Convert.ToInt32(reader.GetValue(2)) >= IMessageRepository.MaxPerHour) return (SendResult.RateLimited, null, null);
         }
 
         var (low, high) = string.CompareOrdinal(senderId.ToString(), recipientId.ToString()) < 0
@@ -76,6 +76,7 @@ public sealed class MessageRepository(
             messageId = Convert.ToInt64(await insert.ExecuteScalarAsync(cancellationToken));
         }
 
+        var tagged = new List<Card>();
         foreach (var cardId in cardIds.Take(IMessageRepository.MaxCards))
         {
             await using var tag = new MySqlCommand("""
@@ -88,7 +89,11 @@ public sealed class MessageRepository(
         }
 
         await transaction.CommitAsync(cancellationToken);
-        return (SendResult.Sent, conversationId);
+        foreach (var cardId in cardIds.Take(IMessageRepository.MaxCards))
+            if (await catalog.GetCardAsync(cardId, cancellationToken) is { } card) tagged.Add(card);
+        var message = new ChatMessage(messageId, senderId, body, Utc(now), null, tagged,
+            contextKind is { } k && contextSlug is { } sl ? BinderKind.PathPrefix(k) + sl : null);
+        return (SendResult.Sent, conversationId, message);
     }
 
     public async Task<IReadOnlyList<ConversationSummary>> ListConversationsAsync(Guid userId, CancellationToken cancellationToken)
@@ -161,16 +166,8 @@ public sealed class MessageRepository(
                     l.Add(reader.GetString(1));
                 }
             }
-            await using (var read = new MySqlCommand("""
-                UPDATE messages SET read_at = @now WHERE conversation_id = @conv AND sender_id <> @user AND read_at IS NULL;
-                """, connection))
-            {
-                read.Parameters.AddWithValue("@conv", conversationId.ToString());
-                read.Parameters.AddWithValue("@user", userId.ToString());
-                read.Parameters.AddWithValue("@now", DateTime.UtcNow);
-                await read.ExecuteNonQueryAsync(cancellationToken);
-            }
         }
+        await MarkReadAsync(conversationId, userId, cancellationToken);
 
         var cache = new Dictionary<string, Card?>();
         var messages = new List<ChatMessage>(raw.Count);
@@ -199,6 +196,21 @@ public sealed class MessageRepository(
         command.Parameters.AddWithValue("@id", conversationId.ToString());
         command.Parameters.AddWithValue("@user", userId.ToString());
         return await command.ExecuteScalarAsync(cancellationToken) is { } v and not DBNull ? Guid.Parse(v.ToString()!) : null;
+    }
+
+    public async Task<Guid?> MarkReadAsync(Guid conversationId, Guid userId, CancellationToken cancellationToken)
+    {
+        var other = await GetOtherParticipantAsync(conversationId, userId, cancellationToken);
+        if (other is null) return null;
+        await using var connection = await db.OpenAsync(cancellationToken);
+        await using var read = new MySqlCommand("""
+            UPDATE messages SET read_at = @now WHERE conversation_id = @conv AND sender_id <> @user AND read_at IS NULL;
+            """, connection);
+        read.Parameters.AddWithValue("@conv", conversationId.ToString());
+        read.Parameters.AddWithValue("@user", userId.ToString());
+        read.Parameters.AddWithValue("@now", DateTime.UtcNow);
+        await read.ExecuteNonQueryAsync(cancellationToken);
+        return other;
     }
 
     public async Task<int> UnreadCountAsync(Guid userId, CancellationToken cancellationToken)

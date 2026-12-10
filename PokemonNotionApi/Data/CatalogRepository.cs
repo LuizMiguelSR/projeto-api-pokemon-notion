@@ -359,6 +359,20 @@ public sealed class CatalogRepository(Database db) : ICatalogRepository
     }
 
     /// <summary>O histórico antigo foi gravado com o id da página do Notion; passa a usar o id da carta.</summary>
+    public async Task<IReadOnlyList<Guid>> GetOwnerIdsAsync(string cardId, CancellationToken cancellationToken)
+    {
+        var owners = new List<Guid>();
+        await using var connection = await db.OpenAsync(cancellationToken);
+        await using var command = new MySqlCommand("""
+            SELECT uc.user_id FROM user_cards uc JOIN users u ON u.id = uc.user_id
+            WHERE uc.card_id = @card AND u.active = 1 AND (uc.qty_normal + uc.qty_foil + uc.qty_reverse) > 0;
+            """, connection);
+        command.Parameters.AddWithValue("@card", cardId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) owners.Add(reader.GetGuid(0));
+        return owners;
+    }
+
     public async Task<int> MigratePriceHistoryAsync(string fromPageId, string toCardId, CancellationToken cancellationToken)
     {
         await using var connection = await db.OpenAsync(cancellationToken);

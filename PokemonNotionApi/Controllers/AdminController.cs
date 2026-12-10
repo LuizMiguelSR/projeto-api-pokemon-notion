@@ -21,6 +21,7 @@ public sealed class AdminController(
     ISessionRepository sessionStore,
     SeasonalThemeService themes,
     IReportRepository reports,
+    Infrastructure.Realtime.LiveNotifier live,
     IConfiguration configuration) : Controller
 {
     private const string ImportJob = "import-set";
@@ -141,6 +142,7 @@ public sealed class AdminController(
             default:
                 return BadRequest();
         }
+        await live.ReportsChangedAsync(reports, CancellationToken.None);
         return RedirectToAction(nameof(Denuncias));
     }
 

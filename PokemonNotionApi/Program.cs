@@ -36,12 +36,14 @@ app.UseSecurityHeaders();
 app.UsePublicOriginForOAuth(app.Configuration["App:PublicBaseUrl"]);
 
 app.UseStaticFiles();
+app.UseWebSockets();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHub<PokemonNotionApi.Infrastructure.Realtime.FicharioHub>(PokemonNotionApi.Infrastructure.Realtime.FicharioHub.Path);
 app.MapControllers();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 

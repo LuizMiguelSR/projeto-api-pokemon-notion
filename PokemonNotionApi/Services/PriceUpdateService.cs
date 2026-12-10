@@ -20,6 +20,7 @@ public sealed class PriceUpdateService(
     ICatalogRepository catalog,
     CardPriceHistoryRepository history,
     LigaPokemonScraperService liga,
+    Infrastructure.Realtime.LiveNotifier live,
     ILogger<PriceUpdateService> logger)
 {
     /// <summary>Uma consulta à Liga por vez no app inteiro (ciclo diário, cartas novas e botão do admin).</summary>
@@ -82,6 +83,8 @@ public sealed class PriceUpdateService(
                 }
 
                 await catalog.UpdatePriceAsync(target.CardId, url,
+                    card.PriceValue, card.FoilPriceValue, card.ReverseFoilPriceValue, cancellationToken);
+                await live.PriceUpdatedAsync(catalog, target.CardId, target.Name,
                     card.PriceValue, card.FoilPriceValue, card.ReverseFoilPriceValue, cancellationToken);
                 await history.SaveAsync(new CardPriceSnapshot
                 {
