@@ -8,7 +8,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/scrapling-browsers
 COPY Scraping/requirements.txt /tmp/scrapling-requirements.txt
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv \
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv libatomic1 \
     && python3 -m venv /opt/scrapling \
     && /opt/scrapling/bin/pip install --no-cache-dir -r /tmp/scrapling-requirements.txt \
     && /opt/scrapling/bin/playwright install-deps chromium \
