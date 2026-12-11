@@ -3,17 +3,17 @@
     ViewData["ViewerOwned"] = Model.ViewerOwned;
     var viewerHas = Model.ViewerOwned is { } vo ? Model.Slots.Count(s => vo.ContainsKey(s.Card.Id)) : 0;
 }
-<div class="binder" data-binder data-per-page="9" data-editable="@Model.EditMode" data-zoom="@(Model.EditMode is null ? "true" : "false")"
+<div class="binder" data-binder data-per-page="9" data-editable="@Model.EditMode" data-zoom="true"
      data-set-logo="@(ViewData["SetLogo"] as string)" data-set-name="@(ViewData["SetName"] as string)" data-set-total="@(ViewData["SetTotal"] as string)">
     <div class="binder-toolbar">
         <div class="seg" role="group" aria-label="Filtrar cartas">
             <button type="button" class="is-on" data-filter="all">Todas</button>
-            <button type="button" data-filter="owned">Tenho</button>
-            <button type="button" data-filter="missing">Faltam</button>
+            <button type="button" data-filter="owned"><i class="energy sm e-planta" aria-hidden="true"></i>Tenho</button>
+            <button type="button" data-filter="missing"><i class="energy sm e-dragao" aria-hidden="true"></i>Faltam</button>
             @if (Model.ViewerOwned is not null)
             {
-                <button type="button" data-filter="mine" title="Cartas deste fichário que você também tem">Eu tenho</button>
-                <button type="button" data-filter="notmine" title="Cartas deste fichário que faltam na sua coleção">Me falta</button>
+                <button type="button" data-filter="mine" title="Cartas deste fichário que você também tem"><i class="energy sm e-psiquico" aria-hidden="true"></i>Eu tenho</button>
+                <button type="button" data-filter="notmine" title="Cartas deste fichário que faltam na sua coleção"><i class="energy sm e-fogo" aria-hidden="true"></i>Me falta</button>
             }
         </div>
         <label class="search">
@@ -26,7 +26,7 @@
         }
         @if (Model.EditMode == "quantities")
         {
-            <span class="muted tiny">Clique numa carta para marcar a quantidade.</span>
+            <span class="muted tiny">Clique numa carta para ampliar.</span>
         }
         else if (Model.EditMode == "custom")
         {

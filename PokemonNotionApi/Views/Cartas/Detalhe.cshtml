@@ -4,31 +4,84 @@
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     string Money(decimal? v) => v?.ToString("C", brl) ?? "—";
 }
+@{
+    var o = Model.Owned;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var owned = (o?.Quantity ?? 0) > 0;
+    var printed = Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total;
+    var hp = Model.Card.PriceNormal ?? Model.Card.PriceFoil ?? Model.Card.PriceReverse;
+    var energy = Energy.Class(Model.Card.Type);
+}
 <section class="wrap card-detail">
-    <a class="back" href="/colecoes/@Model.Set.Id">← @Model.Set.Name</a>
+    <p class="crumbs"><a href="/colecoes">Coleções</a> / <a href="/colecoes/@Model.Set.Id">@Model.Set.Name</a> / @Model.Card.Name</p>
     <div class="card-detail-grid">
         <div class="card-art">
             @if ((Model.Card.ImageUrlLarge ?? Model.Card.ImageUrl) is { } img)
             {
                 <button type="button" class="foil-live is-idle" data-foil data-zoom-card data-img-large="@img" data-card-name="@Model.Card.Name" data-rarity="@Model.Card.Rarity"
-                        data-where="@Model.Set.Name, @Model.Card.Number/@(Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total)" data-set-logo="@Model.Set.LogoUrl"
+                        data-where="@Model.Set.Name, @Model.Card.Number/@printed" data-set-logo="@Model.Set.LogoUrl"
                         data-price-n="@Model.Card.PriceNormal?.ToString("C", brl)" data-price-f="@Model.Card.PriceFoil?.ToString("C", brl)" data-price-r="@Model.Card.PriceReverse?.ToString("C", brl)"
                         aria-label="Ampliar @Model.Card.Name"><img src="@img" alt="@Model.Card.Name"></button>
             }
         </div>
         <div class="card-panel">
-            @if (Model.Set.LogoUrl is { } setLogo) { <a class="card-set-logo" href="/colecoes/@Model.Set.Id"><img src="@setLogo" alt="@Model.Set.Name"></a> }
-            <p class="eyebrow">@Model.Set.Name · #@Model.Card.Number</p>
-            <h1>@Model.Card.Name</h1>
-            <p class="muted">@Model.Card.Rarity@(Model.Card.Type is { Length: > 0 } t ? $" · {t}" : "")</p>
-
-            <div class="price-row">
-                <div class="stat"><span>Normal</span><strong>@Money(Model.Card.PriceNormal)</strong></div>
-                <div class="stat"><span>Foil</span><strong>@Money(Model.Card.PriceFoil)</strong></div>
-                <div class="stat"><span>Reverse</span><strong>@Money(Model.Card.PriceReverse)</strong></div>
+            <div class="cf-namebar">
+                <span class="cf-tag">@Model.Set.Id · @Model.Card.Number/@printed</span>
+                <h1 class="cf-title">@Model.Card.Name</h1>
+                @if (hp is { } hpv) { <span class="cf-hp"><small>R$</small><b>@hpv.ToString("N0", brl)</b></span> }
+                <span class="energy lg @energy" aria-hidden="true"></span>
             </div>
-            <p class="muted tiny">@(Model.Card.PriceUpdatedAt is { } u ? $"Preço da Liga Pokémon atualizado em {u.ToLocalTime():dd/MM/yyyy HH:mm}" : "Preço ainda não consultado. A atualização roda uma vez por dia para cartas que alguém tem.")</p>
+            <div class="card-meta">
+                @if (Model.Set.LogoUrl is { } setLogo) { <a class="cf-logo" href="/colecoes/@Model.Set.Id"><img src="@setLogo" alt="@Model.Set.Name"></a> }
+                <span>@(Model.Card.Rarity ?? "Sem raridade")@(Model.Card.Type is { Length: > 0 } t ? $", {t}" : "")<br>@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? $", {d.Year}" : "")</span>
+            </div>
 
+            <div class="copies" data-card-copies="@Model.Card.Id"
+                 data-price-normal="@(Model.Card.PriceNormal?.ToString(inv))"
+                 data-price-foil="@(Model.Card.PriceFoil?.ToString(inv))"
+                 data-price-reverse="@(Model.Card.PriceReverse?.ToString(inv))">
+                <h2>Na sua coleção</h2>
+                @foreach (var (variant, label, qty, price, e) in new[] {
+                    ("Normal", "Normal", o?.Normal ?? 0, Model.Card.PriceNormal, energy),
+                    ("Foil", "Foil", o?.Foil ?? 0, Model.Card.PriceFoil, "e-incolor"),
+                    ("Reverse", "Reverse", o?.ReverseFoil ?? 0, Model.Card.PriceReverse, "e-incolor") })
+                {
+                    <div class="copy-line">
+                        <i class="energy md @e" aria-hidden="true"></i>
+                        <span class="what"><b>@label</b><span>@(price is { } pv ? pv.ToString("C", brl) + " cada" : "sem preço")</span></span>
+                        <span class="stepper" role="group" aria-label="Quantidade @label">
+                            <button type="button" class="step" data-copy-variant="@variant" data-delta="-1" aria-label="Tirar uma @label" disabled="@(qty == 0 ? "disabled" : null)">−</button>
+                            <b data-copy-count="@variant" aria-live="polite">@qty</b>
+                            <button type="button" class="step step-add" data-copy-variant="@variant" data-delta="1" aria-label="Pôr mais uma @label">+</button>
+                        </span>
+                    </div>
+                }
+                <p class="copies-summary" data-copies-summary>@(owned ? $"{o!.Quantity} {(o.Quantity == 1 ? "cópia" : "cópias")} · {o.Value.ToString("C", brl)}" : "Você ainda não tem esta carta")</p>
+                <p class="form-error tiny" data-copies-error hidden></p>
+            </div>
+
+            <div data-owned-only hidden="@(owned ? null : "hidden")">
+                @if (Model.Binders.Count > 0)
+                {
+                    <form method="post" action="/ficharios/adicionar" class="add-to-binder">
+                        <input type="hidden" name="cardId" value="@Model.Card.Id">
+                        <label class="sr-only" for="binderId">Fichário</label>
+                        <select id="binderId" name="binderId" required>
+                            @foreach (var b in Model.Binders) { <option value="@b.Id">@b.Name</option> }
+                        </select>
+                        <button type="submit" class="btn btn-primary">Pôr no fichário</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="muted tiny"><a href="/ficharios">Crie um fichário</a> para guardar esta carta junto com outras.</p>
+                }
+            </div>
+
+            <p class="cf-foot"><span>Preço pela Liga Pokémon</span><b>@(Model.Card.PriceUpdatedAt is { } u ? $"atualizado em {u.ToLocalTime():dd/MM/yyyy HH:mm}" : "ainda não consultado")</b></p>
+        </div>
+    </div>
+    <div class="price-history">
             <div class="panel chart-panel">
                 <div class="panel-head"><h2>Histórico de preço</h2>
                     <span class="legend"><i class="l-normal"></i>Normal <i class="l-foil"></i>Foil <i class="l-reverse"></i>Reverse</span>
@@ -72,52 +125,5 @@
                 }
             </div>
 
-            @{
-                var o = Model.Owned;
-                var inv = System.Globalization.CultureInfo.InvariantCulture;
-                var owned = (o?.Quantity ?? 0) > 0;
-            }
-            <div class="panel my-copies" data-card-copies="@Model.Card.Id"
-                 data-price-normal="@(Model.Card.PriceNormal?.ToString(inv))"
-                 data-price-foil="@(Model.Card.PriceFoil?.ToString(inv))"
-                 data-price-reverse="@(Model.Card.PriceReverse?.ToString(inv))">
-                <div class="panel-head">
-                    <h2>Na sua coleção</h2>
-                    <span class="muted" data-copies-summary>@(owned ? $"{o!.Quantity} {(o.Quantity == 1 ? "cópia" : "cópias")} · {o.Value.ToString("C", brl)}" : "Você ainda não tem esta carta")</span>
-                </div>
-                <div class="copies-grid">
-                    @foreach (var (variant, label, qty) in new[] { ("Normal", "Normal", o?.Normal ?? 0), ("Foil", "Foil", o?.Foil ?? 0), ("Reverse", "Reverse", o?.ReverseFoil ?? 0) })
-                    {
-                        <div class="copy-row">
-                            <span class="copy-label"><i class="l-@variant.ToLowerInvariant()"></i>@label</span>
-                            <div class="stepper" role="group" aria-label="Quantidade @label">
-                                <button type="button" class="step" data-copy-variant="@variant" data-delta="-1" aria-label="Tirar uma @label" disabled="@(qty == 0 ? "disabled" : null)">−</button>
-                                <b data-copy-count="@variant" aria-live="polite">@qty</b>
-                                <button type="button" class="step step-add" data-copy-variant="@variant" data-delta="1" aria-label="Adicionar uma @label">+</button>
-                            </div>
-                        </div>
-                    }
-                </div>
-                <p class="form-error tiny" data-copies-error hidden></p>
-            </div>
-
-            <div data-owned-only hidden="@(owned ? null : "hidden")">
-                @if (Model.Binders.Count > 0)
-                {
-                    <form method="post" action="/ficharios/adicionar" class="add-to-binder">
-                        <input type="hidden" name="cardId" value="@Model.Card.Id">
-                        <label class="sr-only" for="binderId">Fichário</label>
-                        <select id="binderId" name="binderId" required>
-                            @foreach (var b in Model.Binders) { <option value="@b.Id">@b.Name</option> }
-                        </select>
-                        <button type="submit" class="btn btn-ghost btn-sm">Pôr no fichário</button>
-                    </form>
-                }
-                else
-                {
-                    <p class="muted tiny"><a href="/ficharios">Crie um fichário</a> para guardar esta carta junto com outras.</p>
-                }
-            </div>
-        </div>
     </div>
 </section>

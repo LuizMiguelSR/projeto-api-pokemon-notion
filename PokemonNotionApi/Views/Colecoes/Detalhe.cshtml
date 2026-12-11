@@ -6,19 +6,27 @@
     ViewData["SetName"] = Model.Set.Name;
     ViewData["SetTotal"] = (Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total).ToString();
 }
-<section class="wrap binder-head">
-    <a class="back" href="/colecoes">← Coleções</a>
-    <div class="binder-title">
-        @if (Model.Set.LogoUrl is { } logo) { <span class="binder-logo-box"><img src="@logo" alt=""></span> }
-        <div>
-            <p class="eyebrow">@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? " · " + d.ToString("MMM yyyy", brl) : "")</p>
-            <h1>@Model.Set.Name</h1>
+<section class="wrap"><p class="crumbs"><a href="/colecoes">Coleções</a> / @Model.Set.Name</p></section>
+<section class="wrap cardframe binder-strip">
+    @if (Model.Set.LogoUrl is { } logo) { <span class="cf-logo cf-logo-lg"><img src="@logo" alt=""></span> } else { <span></span> }
+    <div>
+        <div class="cf-namebar">
+            <span class="cf-tag">@Model.Set.Id</span>
+            <h1 class="cf-title">@Model.Set.Name</h1>
+            <span class="cf-hp"><small>CARTAS</small><b>@Model.Set.Total</b></span>
+            <span class="energy lg e-psiquico" aria-hidden="true"></span>
         </div>
+        <div class="strip-nums">
+            <span><b data-owned-count>@Model.Owned/@Model.Set.Total</b>você tem</span>
+            <span><b>@(Model.Set.Total - Model.Owned)</b>faltam</span>
+            <span><b>@Model.Value.ToString("C", brl)</b>valor das suas</span>
+        </div>
+        <progress max="@Model.Set.Total" value="@Model.Owned" data-owned-bar aria-label="Progresso da coleção"></progress>
+        <p class="cf-foot"><span>@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? ", lançada em " + d.ToString("dd/MM/yyyy", brl) : "")</span><b>@Model.Percent%</b></p>
     </div>
-    <div class="binder-stats">
-        <div class="stat"><span>Progresso</span><strong data-owned-count>@Model.Owned/@Model.Set.Total</strong><progress max="@Model.Set.Total" value="@Model.Owned" data-owned-bar></progress></div>
-        <div class="stat"><span>Valor</span><strong>@Model.Value.ToString("C", brl)</strong></div>
-        <button type="button" class="btn btn-primary" data-open-share>Compartilhar</button>
+    <div class="cf-actions">
+        <button type="button" class="btn btn-primary" data-open-share>Compartilhar fichário</button>
+        <a class="btn btn-ghost" href="/cartas/adicionar">Adicionar cartas</a>
     </div>
 </section>
 <section class="wrap">

@@ -1,0 +1,13 @@
+@model SetProgress
+@{
+    string[] palette = ["e-psiquico", "e-fogo", "e-eletrico", "e-agua", "e-planta", "e-dragao"];
+    var energy = palette[Model.Set.Id.Sum(c => c) % palette.Length];
+}
+<a class="cardframe set-row" href="/colecoes/@Model.Set.Id">
+    <span class="set-row-logo">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" loading="lazy"> }</span>
+    <span class="set-row-body">
+        <span class="set-row-name"><strong>@Model.Set.Name</strong><i class="energy md @energy" aria-hidden="true"></i></span>
+        <span class="muted"><b>@Model.Owned</b> de @Model.Set.Total cartas</span>
+        <progress max="100" value="@Model.Percent">@Model.Percent%</progress>
+    </span>
+</a>

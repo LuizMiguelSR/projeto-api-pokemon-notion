@@ -27,7 +27,10 @@ public sealed class HomeController(ICatalogRepository catalog, IUserRepository u
             Sets = sets.OrderByDescending(s => s.Owned).ToList(),
             TopRated = topRated,
             TotalOwned = owned.Sum(o => o.Quantity),
-            TotalValue = owned.Sum(o => o.Value)
+            TotalValue = owned.Sum(o => o.Value),
+            TopCards = owned.Where(o => o.Card.ImageUrl is not null)
+                .OrderByDescending(o => new[] { o.Card.PriceNormal, o.Card.PriceFoil, o.Card.PriceReverse }.Max() ?? 0)
+                .Take(6).ToList()
         });
     }
 

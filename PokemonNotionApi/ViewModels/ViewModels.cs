@@ -11,6 +11,8 @@ public sealed class HomeViewModel
     public IReadOnlyList<(RankedBinder Binder, string OwnerName)> TopRated { get; init; } = [];
     public int TotalOwned { get; init; }
     public decimal TotalValue { get; init; }
+    /// <summary>As cartas mais caras da pessoa (pelo maior preço entre normal, foil e reverse).</summary>
+    public IReadOnlyList<OwnedCard> TopCards { get; init; } = [];
 }
 
 public sealed class CollectionsViewModel
