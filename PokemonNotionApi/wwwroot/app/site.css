@@ -1128,10 +1128,15 @@ body.zoom-open { overflow: hidden; }
   .zoom-close { right: 14px; top: 12px; }
   .zoom-logo { height: 52px; }
 }
+/* Menos movimento: só param os efeitos que rodam sozinhos (o brilho que passa pela carta parada).
+   Virar a carta ao abrir, inclinar com o mouse e crescer ao passar o mouse respondem ao que a pessoa faz
+   e continuam ligados (no Windows, "Efeitos de animação" desligado ativa este modo em muitos notebooks). */
 @media (prefers-reduced-motion: reduce) {
-  .foil-live.is-idle, .zoom, .zoom-stage, .zoom-info { animation: none; }
-  .foil-live, .pocket img, .pocket.owned::before, .hero-fan button { transition: none; }
-  .pocket.owned:hover img, .pocket.owned:hover::before { transform: scale(1.06); }
+  .foil-live.is-idle { animation: none; }
+  /* a regra geral "sem transições" não vale para as cartas: crescer e inclinar seguem suaves */
+  .pocket, .pocket img, .pocket::before, .foil-live, .zoom-card, .zoom-card img, .hero-fan button, .top-card .sleeve {
+    transition: transform .25s ease, filter .3s ease, box-shadow .25s ease, opacity .25s ease !important;
+  }
 }
 .card-art .foil-live { display: block; width: 100%; padding: 0; background: var(--btn); font: inherit; color: inherit; }
 .card-art .foil-live img { width: 100%; }

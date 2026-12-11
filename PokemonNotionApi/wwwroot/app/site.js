@@ -669,7 +669,6 @@
   }
 
   // ---------- Foil que segue o mouse ----------
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   function trackFoil(el, tilt) {
     el.addEventListener("pointermove", (e) => {
       const r = el.getBoundingClientRect();
@@ -679,7 +678,7 @@
       el.style.setProperty("--mx", x + "%");
       el.style.setProperty("--my", y + "%");
       el.style.animationPlayState = "paused";
-      if (tilt && !reduceMotion.matches) {
+      if (tilt) {
         el.style.transform = `perspective(1000px) rotateX(${((y - 50) / -5).toFixed(1)}deg) rotateY(${((x - 50) / 4).toFixed(1)}deg)`;
       }
     });
