@@ -2,11 +2,14 @@
 @{
     ViewData["Title"] = Model.Set.Name;
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    ViewData["SetLogo"] = Model.Set.LogoUrl;
+    ViewData["SetName"] = Model.Set.Name;
+    ViewData["SetTotal"] = (Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total).ToString();
 }
 <section class="wrap binder-head">
     <a class="back" href="/colecoes">← Coleções</a>
     <div class="binder-title">
-        @if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" class="binder-logo"> }
+        @if (Model.Set.LogoUrl is { } logo) { <span class="binder-logo-box"><img src="@logo" alt=""></span> }
         <div>
             <p class="eyebrow">@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? " · " + d.ToString("MMM yyyy", brl) : "")</p>
             <h1>@Model.Set.Name</h1>

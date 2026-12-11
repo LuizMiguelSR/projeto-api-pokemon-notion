@@ -2,6 +2,11 @@
 @{
     ViewData["BodyClass"] = "page-home";
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    (string, string, string)[] HeroCards =
+    [
+        ("001", "Bulbasaur", "Comum"), ("025", "Pikachu", "Comum"), ("006", "Charizard ex", "Rara dupla"),
+        ("151", "Mew ex", "Rara dupla"), ("007", "Squirtle", "Comum"),
+    ];
 }
 <section class="hero">
     <div class="wrap hero-grid">
@@ -30,12 +35,16 @@
                 </dl>
             }
         </div>
-        <div class="hero-fan" aria-hidden="true">
-            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/001/high.webp" alt="">
-            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/025/high.webp" alt="">
-            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/006/high.webp" alt="">
-            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/151/high.webp" alt="">
-            <img src="https://assets.tcgdex.net/pt/sv/sv03.5/007/high.webp" alt="">
+        <div class="hero-fan">
+            @foreach (var (num, cardName, rarity) in HeroCards)
+            {
+                var img = $"https://assets.tcgdex.net/pt/sv/sv03.5/{num}/high.webp";
+                <button type="button" data-zoom-card data-img-large="@img" data-card-name="@cardName" data-rarity="@rarity"
+                        data-where="151, @num/165" data-set-logo="https://assets.tcgdex.net/pt/sv/sv03.5/logo.webp"
+                        data-href="/cartas/sv03.5-@num" aria-label="Ampliar @cardName">
+                    <span class="foil-live @(num == "006" ? "is-idle" : null)" data-foil><img src="@img" alt=""></span>
+                </button>
+            }
         </div>
     </div>
 </section>

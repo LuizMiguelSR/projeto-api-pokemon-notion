@@ -75,7 +75,7 @@
       render();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.target instanceof HTMLInputElement || document.querySelector("dialog[open]")) return;
+      if (e.target instanceof HTMLInputElement || document.querySelector("dialog[open]") || document.body.classList.contains("zoom-open")) return;
       if (e.key === "ArrowLeft" && !prev.disabled) prev.click();
       if (e.key === "ArrowRight" && !next.disabled) next.click();
     });
@@ -115,6 +115,7 @@
       const pocket = e.target.closest(".pocket");
       if (!pocket) return;
       current = pocket;
+      dialog.dataset.currentCard = pocket.dataset.cardId;
       title.textContent = pocket.dataset.cardName;
       detail.href = "/cartas/" + encodeURIComponent(pocket.dataset.cardId);
       form.elements.normal.value = pocket.dataset.normal;
@@ -629,4 +630,214 @@
       .then(() => { if (chatId && document.visibilityState === "visible") connection.invoke("MarkRead", chatId).catch(() => {}); })
       .catch(() => {});
   }
+
+  // ---------- Foil que segue o mouse ----------
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function trackFoil(el, tilt) {
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      const x = Math.round((e.clientX - r.left) / r.width * 100);
+      const y = Math.round((e.clientY - r.top) / r.height * 100);
+      el.classList.add("is-live");
+      el.style.setProperty("--mx", x + "%");
+      el.style.setProperty("--my", y + "%");
+      el.style.animationPlayState = "paused";
+      if (tilt && !reduceMotion.matches) {
+        el.style.transform = `perspective(1000px) rotateX(${((y - 50) / -5).toFixed(1)}deg) rotateY(${((x - 50) / 4).toFixed(1)}deg)`;
+      }
+    });
+    el.addEventListener("pointerleave", () => {
+      el.style.removeProperty("--mx");
+      el.style.removeProperty("--my");
+      el.style.removeProperty("transform");
+      el.style.animationPlayState = "";
+    });
+  }
+  document.querySelectorAll(".card-art [data-foil]").forEach((el) => trackFoil(el, true));
+  document.querySelectorAll(".hero-fan [data-foil]").forEach((el) => trackFoil(el, false));
+
+  // ---------- Carta ampliada (tela inteira) ----------
+  const zoom = (() => {
+    const make = (tag, cls, text) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text) el.textContent = text;
+      return el;
+    };
+    const root = make("div", "zoom");
+    root.hidden = true;
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-modal", "true");
+    const close = make("button", "zoom-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Fechar");
+    const body = make("div", "zoom-body");
+    const stage = make("div", "zoom-stage");
+    const card = make("div", "zoom-card foil-live is-idle");
+    const img = make("img");
+    img.alt = "";
+    card.append(img);
+    stage.append(card);
+    const info = make("div", "zoom-info");
+    const logo = make("img", "zoom-logo");
+    logo.alt = "";
+    const where = make("p", "zoom-where");
+    const name = make("h2", "zoom-name");
+    name.id = "zoom-title";
+    root.setAttribute("aria-labelledby", "zoom-title");
+    const rarity = make("p", "zoom-rarity");
+    const prices = make("dl", "zoom-prices");
+    const priceCells = {};
+    for (const [key, label] of [["n", "Normal"], ["f", "Foil"], ["r", "Reverse"]]) {
+      const dd = make("dd");
+      priceCells[key] = dd;
+      prices.append(make("dt", null, label), dd);
+    }
+    const mine = make("p", "zoom-mine");
+    const actions = make("div", "zoom-actions");
+    const ask = make("button", "btn btn-primary", "Perguntar sobre esta carta");
+    ask.type = "button";
+    const open = make("a", "btn btn-ghost", "Abrir página da carta");
+    actions.append(ask, open);
+    const nav = make("div", "zoom-nav");
+    const prev = make("button", "icon-btn", "‹");
+    const next = make("button", "icon-btn", "›");
+    prev.type = next.type = "button";
+    prev.setAttribute("aria-label", "Carta anterior");
+    next.setAttribute("aria-label", "Próxima carta");
+    const pos = make("span");
+    nav.append(prev, pos, next);
+    info.append(logo, where, name, rarity, prices, mine, actions, nav);
+    body.append(stage, info);
+    root.append(close, body);
+    document.body.append(root);
+    trackFoil(card, true);
+
+    let list = [];
+    let index = 0;
+    let returnFocus = null;
+
+    function show(i) {
+      index = (i + list.length) % list.length;
+      const d = list[index]();
+      img.src = d.img;
+      img.alt = d.name;
+      name.textContent = d.name;
+      where.textContent = d.where || "";
+      rarity.textContent = d.rarity || "";
+      logo.hidden = !d.logo;
+      if (d.logo) { logo.src = d.logo; logo.alt = ""; }
+      const anyPrice = d.n || d.f || d.r;
+      prices.hidden = !anyPrice;
+      priceCells.n.textContent = d.n || "sem preço";
+      priceCells.f.textContent = d.f || "sem preço";
+      priceCells.r.textContent = d.r || "sem preço";
+      mine.hidden = !d.mine;
+      mine.textContent = d.mine || "";
+      open.hidden = !d.href;
+      if (d.href) open.href = d.href;
+      ask.hidden = !document.querySelector("#send-message");
+      nav.hidden = list.length < 2;
+      pos.textContent = `${index + 1} de ${list.length}`;
+      // reinicia a animação de abrir
+      stage.style.animation = "none";
+      void stage.offsetWidth;
+      stage.style.animation = "";
+    }
+    function openAt(items, i, from) {
+      list = items;
+      returnFocus = from || document.activeElement;
+      root.hidden = false;
+      document.body.classList.add("zoom-open");
+      show(i);
+      close.focus();
+    }
+    function hide() {
+      root.hidden = true;
+      document.body.classList.remove("zoom-open");
+      returnFocus?.focus?.();
+    }
+    close.addEventListener("click", hide);
+    root.addEventListener("click", (e) => { if (e.target === root || e.target === body) hide(); });
+    prev.addEventListener("click", () => show(index - 1));
+    next.addEventListener("click", () => show(index + 1));
+    ask.addEventListener("click", () => {
+      hide();
+      document.querySelector("#send-message")?.showModal?.();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (root.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); hide(); }
+      else if (e.key === "ArrowLeft" && list.length > 1) show(index - 1);
+      else if (e.key === "ArrowRight" && list.length > 1) show(index + 1);
+      else if (e.key === "Tab") {
+        const focusables = [close, ...info.querySelectorAll("button:not([hidden]), a:not([hidden])")].filter((el) => !el.closest("[hidden]"));
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    return { openAt };
+  })();
+
+  // Dados de um bolso do fichário para a carta ampliada.
+  function pocketData(pocket, binder) {
+    return () => {
+      const ds = pocket.dataset;
+      const editable = binder.dataset.editable === "quantities";
+      const owner = editable ? Number(ds.normal) + Number(ds.foil) + Number(ds.reverse) : 0;
+      const viewer = Number(ds.viewerQty || 0);
+      return {
+        img: ds.imgLarge, name: ds.cardName, rarity: ds.rarity, logo: binder.dataset.setLogo,
+        where: binder.dataset.setName ? `${binder.dataset.setName}, ${ds.number}/${binder.dataset.setTotal}` : `#${ds.number}`,
+        n: ds.priceN, f: ds.priceF, r: ds.priceR,
+        mine: owner > 0 ? `Você tem ×${owner}` : viewer > 0 ? `Você também tem ×${viewer}` : "",
+        href: "/cartas/" + encodeURIComponent(ds.cardId),
+      };
+    };
+  }
+  document.querySelectorAll("[data-binder]").forEach((binder) => {
+    const pockets = () => Array.from(binder.querySelectorAll(".pocket.owned")).filter((p) => p.dataset.imgLarge);
+    if (binder.dataset.zoom === "true") {
+      const prepare = () => pockets().forEach((p) => {
+        p.tabIndex = 0;
+        p.setAttribute("role", "button");
+        p.setAttribute("aria-label", `Ampliar ${p.dataset.cardName}`);
+      });
+      prepare();
+      const openPocket = (pocket) => {
+        const items = pockets();
+        const i = items.indexOf(pocket);
+        if (i >= 0) zoom.openAt(items.map((p) => pocketData(p, binder)), i, pocket);
+      };
+      binder.addEventListener("click", (e) => {
+        const pocket = e.target.closest(".pocket.owned");
+        if (pocket) openPocket(pocket);
+      });
+      binder.addEventListener("keydown", (e) => {
+        const pocket = e.target.closest?.(".pocket.owned");
+        if (pocket && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPocket(pocket); }
+      });
+    }
+  });
+  // "Ampliar" nos diálogos de quantidade e do fichário personalizado.
+  document.querySelectorAll("[data-zoom-current]").forEach((button) => button.addEventListener("click", () => {
+    const dialog = button.closest("dialog");
+    const id = dialog.querySelector("[data-slot-card]")?.value || dialog.dataset.currentCard;
+    const binder = document.querySelector("[data-binder]");
+    const pocket = binder?.querySelector(`.pocket[data-card-id="${CSS.escape(id || "")}"]`);
+    if (!pocket || !pocket.dataset.imgLarge) return;
+    dialog.close();
+    zoom.openAt([pocketData(pocket, binder)], 0, pocket);
+  }));
+  // Cartas soltas (início, página da carta): data-* no próprio elemento.
+  document.querySelectorAll("[data-zoom-card]").forEach((el) => el.addEventListener("click", () => {
+    const group = Array.from(el.parentElement.querySelectorAll(":scope > [data-zoom-card]"));
+    const items = group.map((g) => () => ({
+      img: g.dataset.imgLarge, name: g.dataset.cardName, rarity: g.dataset.rarity, where: g.dataset.where,
+      logo: g.dataset.setLogo, n: g.dataset.priceN, f: g.dataset.priceF, r: g.dataset.priceR, href: g.dataset.href || "",
+    }));
+    zoom.openAt(items, group.indexOf(el), el);
+  }));
 })();

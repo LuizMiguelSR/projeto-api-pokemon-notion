@@ -8,9 +8,16 @@
     <a class="back" href="/colecoes/@Model.Set.Id">← @Model.Set.Name</a>
     <div class="card-detail-grid">
         <div class="card-art">
-            @if ((Model.Card.ImageUrlLarge ?? Model.Card.ImageUrl) is { } img) { <img src="@img" alt="@Model.Card.Name"> }
+            @if ((Model.Card.ImageUrlLarge ?? Model.Card.ImageUrl) is { } img)
+            {
+                <button type="button" class="foil-live is-idle" data-foil data-zoom-card data-img-large="@img" data-card-name="@Model.Card.Name" data-rarity="@Model.Card.Rarity"
+                        data-where="@Model.Set.Name, @Model.Card.Number/@(Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total)" data-set-logo="@Model.Set.LogoUrl"
+                        data-price-n="@Model.Card.PriceNormal?.ToString("C", brl)" data-price-f="@Model.Card.PriceFoil?.ToString("C", brl)" data-price-r="@Model.Card.PriceReverse?.ToString("C", brl)"
+                        aria-label="Ampliar @Model.Card.Name"><img src="@img" alt="@Model.Card.Name"></button>
+            }
         </div>
-        <div>
+        <div class="card-panel">
+            @if (Model.Set.LogoUrl is { } setLogo) { <a class="card-set-logo" href="/colecoes/@Model.Set.Id"><img src="@setLogo" alt="@Model.Set.Name"></a> }
             <p class="eyebrow">@Model.Set.Name · #@Model.Card.Number</p>
             <h1>@Model.Card.Name</h1>
             <p class="muted">@Model.Card.Rarity@(Model.Card.Type is { Length: > 0 } t ? $" · {t}" : "")</p>
