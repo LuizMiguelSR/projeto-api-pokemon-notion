@@ -147,6 +147,16 @@
         reverse: clamp(form.elements.reverse.value),
       };
       try {
+        await saveQty(current, body);
+        dialog.close();
+      } catch (err) {
+        error.textContent = err.message;
+        error.hidden = false;
+      }
+    });
+    // Grava as quantidades de um bolso e atualiza o fichário (usado também na carta ampliada).
+    async function saveQty(pocket, body) {
+        const current = pocket;
         const result = await postJson("/api/me/cards/" + encodeURIComponent(current.dataset.cardId), body);
         current.dataset.normal = String(result.normal);
         current.dataset.foil = String(result.foil);
@@ -163,13 +173,10 @@
           count.textContent = `${total}/${pockets.length}`;
           bar.value = total;
         }
-        dialog.close();
         binder.render();
-      } catch (err) {
-        error.textContent = err.message;
-        error.hidden = false;
-      }
-    });
+        return result;
+    }
+    binder.saveQty = saveQty;
   }
 
   // ---------- Compartilhar ----------
@@ -698,12 +705,65 @@
     const rarity = make("p", "zoom-rarity");
     const prices = make("dl", "zoom-prices");
     const priceCells = {};
+    const steps = {};
     for (const [key, label] of [["n", "Normal"], ["f", "Foil"], ["r", "Reverse"]]) {
       const dd = make("dd");
-      priceCells[key] = dd;
+      const price = make("span", "zoom-price");
+      priceCells[key] = price;
+      const step = make("span", "zoom-step");
+      step.setAttribute("role", "group");
+      step.setAttribute("aria-label", `Quantidade ${label}`);
+      const minus = make("button", "step", "−");
+      const count = make("b");
+      count.setAttribute("aria-live", "polite");
+      const plus = make("button", "step step-add", "+");
+      minus.type = plus.type = "button";
+      minus.setAttribute("aria-label", `Tirar uma ${label}`);
+      plus.setAttribute("aria-label", `Pôr mais uma ${label}`);
+      step.append(minus, count, plus);
+      steps[key] = { step, minus, count, plus };
+      dd.append(price, step);
       prices.append(make("dt", null, label), dd);
     }
+    const stepError = make("p", "zoom-error");
+    stepError.setAttribute("role", "alert");
     const mine = make("p", "zoom-mine");
+    const qtyKeys = { n: "normal", f: "foil", r: "reverse" };
+    let saving = false;
+    function paintSteps(d) {
+      const q = d.qty?.();
+      prices.classList.toggle("has-steps", !!q);
+      for (const [key, el] of Object.entries(steps)) {
+        el.step.hidden = !q;
+        if (!q) continue;
+        el.count.textContent = String(q[qtyKeys[key]]);
+        el.minus.disabled = saving || q[qtyKeys[key]] === 0;
+        el.plus.disabled = saving || q[qtyKeys[key]] >= 99;
+      }
+      if (q) {
+        const total = q.normal + q.foil + q.reverse;
+        mine.hidden = false;
+        mine.textContent = total > 0 ? `Você tem ×${total}` : "Você ainda não tem esta carta";
+      }
+    }
+    for (const [key, el] of Object.entries(steps)) {
+      for (const [btn, delta] of [[el.minus, -1], [el.plus, 1]]) {
+        btn.addEventListener("click", async () => {
+          const d = list[index]();
+          const q = d.qty?.();
+          if (!q || saving) return;
+          const body = { ...q, [qtyKeys[key]]: Math.max(0, Math.min(99, q[qtyKeys[key]] + delta)) };
+          saving = true;
+          stepError.hidden = true;
+          paintSteps(d);
+          try { await d.save(body); }
+          catch (err) { stepError.textContent = err.message; stepError.hidden = false; }
+          saving = false;
+          paintSteps(list[index]());
+          btn.disabled ? (delta > 0 ? el.minus : el.plus).focus() : btn.focus();
+        });
+      }
+    }
     const actions = make("div", "zoom-actions");
     const ask = make("button", "btn btn-primary", "Perguntar sobre esta carta");
     ask.type = "button";
@@ -719,7 +779,7 @@
     next.setAttribute("aria-label", "Próxima carta");
     const pos = make("span");
     nav.append(prev, pos, next);
-    info.append(logo, where, name, rarity, prices, mine, actions, nav);
+    info.append(logo, where, name, rarity, prices, stepError, mine, actions, nav);
     body.append(stage, info);
     root.append(close, body);
     document.body.append(root);
@@ -740,12 +800,14 @@
       logo.hidden = !d.logo;
       if (d.logo) { logo.src = d.logo; logo.alt = ""; }
       const anyPrice = d.n || d.f || d.r;
-      prices.hidden = !anyPrice;
+      prices.hidden = !anyPrice && !d.qty;
       priceCells.n.textContent = d.n || "sem preço";
       priceCells.f.textContent = d.f || "sem preço";
       priceCells.r.textContent = d.r || "sem preço";
       mine.hidden = !d.mine;
       mine.textContent = d.mine || "";
+      stepError.hidden = true;
+      paintSteps(d);
       open.hidden = !d.href;
       if (d.href) open.href = d.href;
       ask.hidden = !document.querySelector("#send-message");
@@ -813,7 +875,9 @@
         n: ds.priceN, f: ds.priceF, r: ds.priceR,
         mine: owner > 0 ? `Você tem ×${owner}` : viewer > 0 ? `Você também tem ×${viewer}` : "",
         href: "/cartas/" + encodeURIComponent(ds.cardId),
-        edit: binder.editPocket ? () => binder.editPocket(pocket) : null, editLabel: binder.editLabel,
+        edit: binder.editPocket && !binder.saveQty ? () => binder.editPocket(pocket) : null, editLabel: binder.editLabel,
+        qty: binder.saveQty ? () => ({ normal: Number(ds.normal), foil: Number(ds.foil), reverse: Number(ds.reverse) }) : null,
+        save: binder.saveQty ? (body) => binder.saveQty(pocket, body) : null,
       };
     };
   }

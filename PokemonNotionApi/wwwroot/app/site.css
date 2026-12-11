@@ -1314,3 +1314,17 @@ html[data-theme] .site-header { border-image: none; border-bottom: 1px solid var
 .custom-card strong { color: var(--card-ink); }
 .custom-card .muted { color: var(--card-muted); }
 .custom-card .pill { background: var(--btn); color: #fff; border-color: var(--btn-line); }
+/* Quantidades direto na carta ampliada */
+.zoom-prices.has-steps { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; }
+.zoom-prices dd { display: flex; align-items: center; gap: 16px; }
+.zoom-price { flex: 1; }
+.zoom-step { display: inline-flex; align-items: center; gap: 6px; }
+.zoom-step[hidden] { display: none; }
+.zoom-step .step { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--btn-line); background: transparent; color: var(--ink); font-size: 18px; cursor: pointer; }
+.zoom-step .step-add { background: var(--btn); }
+.zoom-step .step:hover:not(:disabled) { background: var(--btn-hover); }
+.zoom-step .step:disabled { opacity: .35; cursor: default; }
+.zoom-step b { min-width: 30px; text-align: center; font: 800 20px var(--display); color: var(--ink); }
+.zoom-error { margin: 8px 0 0; color: var(--red); font-size: 14px; }
+.zoom-error[hidden] { display: none; }
+.zoom-prices.has-steps { align-items: center; }
