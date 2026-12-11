@@ -1472,3 +1472,13 @@ html[data-theme="inverno"] .season-peek b:nth-child(2) { display: block; backgro
   html[data-theme="ano-novo"] .season-fx i { animation-duration: 12s; }
 }
 @media (max-width: 640px) { .season-peek b { width: 60px; height: 66px; } html[data-theme="verao"] .season-peek b:nth-child(2) { width: 100px; height: 106px; } }
+/* Cartas que faltam: a própria carta em cinza, apagada, com etiqueta "#número · falta" */
+.pocket.missing { border: 1.5px dashed #3a3d80; background: #14153a; }
+.pocket.missing img, .pocket.missing .pocket-placeholder { visibility: visible; filter: grayscale(1) brightness(.55) contrast(.9); opacity: .6; }
+.pocket.missing::before { content: none; }
+.pocket.missing .pocket-num { left: 50%; bottom: 10px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px 4px 6px; border-radius: 999px; background: rgba(17, 18, 47, .88); font: 700 13px var(--display); color: #c9cbf0; }
+.pocket.missing .pocket-num::before { content: ""; width: 14px; height: 14px; background: url(/pokeball.svg) no-repeat center / contain; opacity: .9; }
+.pocket.missing .pocket-num::after { color: #a3a6d6; font-size: 11px; }
+.binder[data-editable="quantities"] .pocket.missing:hover img, .binder[data-editable="custom"] .pocket.missing:hover img { filter: grayscale(.3) brightness(.85); opacity: .95; }
+.binder[data-editable="quantities"] .pocket.missing:hover::before { content: none; }
