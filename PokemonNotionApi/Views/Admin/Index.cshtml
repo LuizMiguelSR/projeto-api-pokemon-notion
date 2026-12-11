@@ -40,19 +40,24 @@
             </div>
             <div class="table-scroll">
             <table class="data-table" id="users-table">
-                <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th class="num">Cartas</th><th class="num">Públicos</th><th>Último acesso</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Usuário</th><th>Papel</th><th class="num">Cartas</th><th class="num">Públicos</th><th>Último acesso</th><th>Status</th><th class="num"><span class="sr-only">Ações</span></th></tr></thead>
                 <tbody>
                 @foreach (var u in Model.Users)
                 {
                     <tr>
-                        <td><span class="card-cell"><span class="avatar">@ClaimsPrincipalExtensions.Initials(u.DisplayName)</span><strong>@u.DisplayName</strong></span></td>
-                        <td class="mono">@u.MaskedEmail</td>
+                        <td>
+                            <span class="card-cell">
+                                <span class="avatar">@ClaimsPrincipalExtensions.Initials(u.DisplayName)</span>
+                                <span class="user-cell"><strong>@u.DisplayName</strong><span class="mono muted">@u.MaskedEmail</span></span>
+                            </span>
+                        </td>
                         <td><span class="pill @(u.IsAdmin ? "pill-accent" : "")">@(u.IsAdmin ? "Admin" : "Usuário")</span></td>
                         <td class="num">@u.Cards.ToString("N0", brl)</td>
                         <td class="num">@u.Binders</td>
-                        <td>@Ago(u.LastLoginAt)</td>
-                        <td><span class="dot @(u.Active ? "ok" : "off")"></span>@(u.Active ? "Ativo" : "Banido")</td>
-                        <td class="num actions">
+                        <td class="nowrap">@Ago(u.LastLoginAt)</td>
+                        <td class="nowrap"><span class="dot @(u.Active ? "ok" : "off")"></span>@(u.Active ? "Ativo" : "Banido")</td>
+                        <td class="actions-cell">
+                            <div class="row-actions">
                             <a class="btn btn-ghost btn-sm" href="/admin/usuarios/@u.Id">Gerenciar</a>
                             @if (u.Id != Model.CurrentUserId)
                             {
@@ -62,6 +67,7 @@
                                     <button type="submit" class="btn btn-sm @(u.Active ? "btn-danger" : "btn-ghost")">@(u.Active ? "Banir" : "Desbanir")</button>
                                 </form>
                             }
+                            </div>
                         </td>
                     </tr>
                 }

@@ -292,6 +292,12 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, #f59e0b, var(--
 }
 .data-table td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table .nowrap { white-space: nowrap; }
+.user-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.user-cell .mono { font-size: 12px; }
+.actions-cell { width: 1%; white-space: nowrap; }
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.row-actions form { margin: 0; }
 .data-table tbody tr:hover { background: rgba(255, 255, 255, .02); }
 .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 .strong { font-weight: 700; }
@@ -788,8 +794,19 @@ main, .site-footer { position: relative; z-index: 1; }
 .season-fx i:nth-child(3n+1) { --y: 34vh; }
 .season-fx i:nth-child(3n+2) { --y: 62vh; }
 
+/* Quem pede menos movimento (no Windows: "Efeitos de animação" desligado, comum em notebook economizando
+   bateria e em acesso remoto) vê uma versão suave: metade das partículas, bem mais lentas, sem girar. */
 @media (prefers-reduced-motion: reduce) {
-  .season-fx { display: none; }
+  .season-fx i:nth-child(2n) { display: none; }
+  .season-fx i { animation-duration: calc(var(--d, 14s) * 2.5); }
+  .season-fx { --fx-anim-soft: 1; }
+  html[data-theme] .season-fx i { animation-name: fx-drift; }
+  html[data-theme="ano-novo"] .season-fx i { animation-name: fx-twinkle; }
+  html[data-theme="pascoa"] .season-fx i, html[data-theme="verao"] .season-fx i { animation-name: fx-rise; }
+}
+@keyframes fx-drift {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, 110vh, 0); }
 }
 
 /* --- Natal: verde-pinheiro, vermelho e neve --- */
