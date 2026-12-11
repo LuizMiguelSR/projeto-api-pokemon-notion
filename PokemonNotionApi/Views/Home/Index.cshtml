@@ -2,23 +2,30 @@
 @{
     ViewData["BodyClass"] = "page-home";
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-    (string, string, string)[] HeroCards =
-    [
-        ("001", "Bulbasaur", "Comum"), ("025", "Pikachu", "Comum"), ("006", "Charizard ex", "Rara dupla"),
-        ("151", "Mew ex", "Rara dupla"), ("007", "Squirtle", "Comum"),
-    ];
+    var firstName = (User.Identity?.Name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+    decimal? Top(Card c) => new[] { c.PriceNormal, c.PriceFoil, c.PriceReverse }.Max();
+    // Leque: as 3 cartas mais caras de quem está logado; sem login, três cartas da coleção 151.
+    var fan = Model.TopCards.Take(3).Select(o => (Img: o.Card.ImageUrlLarge ?? o.Card.ImageUrl!, o.Card.Name, o.Card.Rarity, Where: "#" + o.Card.Number,
+        Href: "/cartas/" + o.Card.Id, Mine: o.Quantity, N: o.Card.PriceNormal, F: o.Card.PriceFoil, R: o.Card.PriceReverse)).ToList();
+    if (fan.Count < 3)
+    {
+        fan = new[] { ("004", "Charmander", "Comum"), ("151", "Mew ex", "Rara dupla"), ("025", "Pikachu", "Comum") }
+            .Select(c => (Img: $"https://assets.tcgdex.net/pt/sv/sv03.5/{c.Item1}/high.webp", Name: c.Item2, Rarity: (string?)c.Item3, Where: $"151, {c.Item1}/165",
+                Href: $"/cartas/sv03.5-{c.Item1}", Mine: 0, N: (decimal?)null, F: (decimal?)null, R: (decimal?)null)).ToList();
+    }
+    var collections = Model.Sets.Count(s => s.Owned > 0);
 }
 <section class="hero">
     <div class="wrap hero-grid">
         <div class="hero-copy">
-            <p class="eyebrow">Coleção Pokémon TCG</p>
+            <p class="hero-hello">@(Model.IsSignedIn ? $"Olá, {firstName}. Você tem {Model.TotalOwned.ToString("N0", brl)} cartas em {collections} {(collections == 1 ? "coleção" : "coleções")}." : "Coleção Pokémon TCG entre amigos")</p>
             <h1>Seu fichário de cartas, página por página.</h1>
-            <p class="lead">Marque o que você tem, veja o que falta em cada coleção, acompanhe o preço das cartas e compartilhe o fichário com um link.</p>
+            <p class="lead">Marque o que você tem, veja quanto vale cada carta pela Liga e mostre seus fichários para os amigos. Clique numa carta para abrir.</p>
             <div class="hero-actions">
                 @if (Model.IsSignedIn)
                 {
-                    <a class="btn btn-primary" href="/colecoes">Abrir minhas coleções</a>
-                    <a class="btn btn-ghost" href="/minhas-cartas">Minhas cartas</a>
+                    <a class="btn btn-primary" href="/cartas/adicionar">Adicionar cartas</a>
+                    <a class="btn btn-ghost" href="/colecoes">Ver minhas coleções</a>
                 }
                 else
                 {
@@ -26,23 +33,14 @@
                     <span class="muted tiny">Cadastro só por convite de quem já usa.</span>
                 }
             </div>
-            @if (Model.IsSignedIn)
-            {
-                <dl class="hero-stats">
-                    <div><dt>Cartas</dt><dd>@Model.TotalOwned.ToString("N0", brl)</dd></div>
-                    <div><dt>Coleções</dt><dd>@Model.Sets.Count(s => s.Owned > 0)</dd></div>
-                    <div><dt>Valor estimado</dt><dd>@Model.TotalValue.ToString("C0", brl)</dd></div>
-                </dl>
-            }
         </div>
-        <div class="hero-fan">
-            @foreach (var (num, cardName, rarity) in HeroCards)
+        <div class="hero-fan hero-fan3">
+            @foreach (var c in fan)
             {
-                var img = $"https://assets.tcgdex.net/pt/sv/sv03.5/{num}/high.webp";
-                <button type="button" data-zoom-card data-img-large="@img" data-card-name="@cardName" data-rarity="@rarity"
-                        data-where="151, @num/165" data-set-logo="https://assets.tcgdex.net/pt/sv/sv03.5/logo.webp"
-                        data-href="/cartas/sv03.5-@num" aria-label="Ampliar @cardName">
-                    <span class="foil-live @(num == "006" ? "is-idle" : null)" data-foil><img src="@img" alt=""></span>
+                <button type="button" data-zoom-card data-img-large="@c.Img" data-card-name="@c.Name" data-rarity="@c.Rarity" data-where="@c.Where" data-href="@c.Href"
+                        data-price-n="@c.N?.ToString("C", brl)" data-price-f="@c.F?.ToString("C", brl)" data-price-r="@c.R?.ToString("C", brl)"
+                        data-mine="@(c.Mine > 0 ? $"Você tem ×{c.Mine}" : null)" aria-label="Ampliar @c.Name">
+                    <span class="foil-live @(c == fan[1] ? "is-idle" : null)" data-foil><img src="@c.Img" alt=""></span>
                 </button>
             }
         </div>
@@ -54,14 +52,33 @@
     <section class="wrap section">
         <div class="section-head">
             <h2>Continue de onde parou</h2>
-            <a class="link" href="/colecoes">Todas as coleções →</a>
+            <a class="link" href="/colecoes">Todas as coleções</a>
         </div>
-        <div class="set-grid">
+        <div class="set-rows">
             @foreach (var s in Model.Sets.Take(3))
             {
-                <partial name="_SetCard" model="s" />
+                <partial name="_SetRow" model="s" />
             }
         </div>
+    </section>
+}
+
+@if (Model.TopCards.Count > 0)
+{
+    <section class="wrap section">
+        <div class="section-head"><h2>Suas cartas mais valiosas</h2></div>
+        <ol class="top-cards">
+            @foreach (var o in Model.TopCards)
+            {
+                <li>
+                    <button type="button" class="top-card" data-zoom-card data-img-large="@(o.Card.ImageUrlLarge ?? o.Card.ImageUrl)" data-card-name="@o.Card.Name"
+                            data-rarity="@o.Card.Rarity" data-where="#@o.Card.Number" data-href="/cartas/@o.Card.Id" data-mine="Você tem ×@o.Quantity"
+                            data-price-n="@o.Card.PriceNormal?.ToString("C", brl)" data-price-f="@o.Card.PriceFoil?.ToString("C", brl)" data-price-r="@o.Card.PriceReverse?.ToString("C", brl)"
+                            aria-label="Ampliar @o.Card.Name"><span class="sleeve"><img src="@o.Card.ImageUrl" alt="" loading="lazy"></span></button>
+                    <span class="top-card-meta"><b>@o.Card.Name</b><span>@(Top(o.Card)?.ToString("C", brl) ?? "sem preço")</span></span>
+                </li>
+            }
+        </ol>
     </section>
 }
 
@@ -72,34 +89,27 @@
             <h2>Mais bem avaliados</h2>
             <span class="muted tiny">Fichários compartilhados, pela nota da comunidade</span>
         </div>
-        <ol class="ranked-grid">
-            @{ var position = 0; }
+        <ol class="rated-grid">
             @foreach (var (b, owner) in Model.TopRated)
             {
-                position++;
                 <li>
-                    <a class="ranked-card" href="@b.Path">
-                        <span class="ranked-pos" aria-hidden="true">@position</span>
-                        <span class="ranked-art @(b.Kind == BinderKind.Set ? "is-logo" : null)">
+                    <a class="rated-tile" href="@b.Path">
+                        <span class="rated-art @(b.Kind == BinderKind.Set ? "is-logo" : null)">
                             @if (b.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy"> }
-                            else { <span class="logo-mark" aria-hidden="true"></span> }
                         </span>
-                        <span class="ranked-meta">
-                            <strong>@b.Title</strong>
-                            <span class="muted">de @owner · @(b.Kind == BinderKind.Set ? "Coleção" : "Fichário personalizado")</span>
-                            <span class="ranked-stars">
-                                @if (b.RatingCount > 0)
-                                {
-                                    <span class="stars" aria-hidden="true">@for (var i = 1; i <= 5; i++) { <i class="@(i <= (int)Math.Round(b.Average, MidpointRounding.AwayFromZero) ? "on" : null)">★</i> }</span>
-                                    <span class="sr-only">Nota</span>
-                                    <b>@b.Average.ToString("0.0", brl)</b>
-                                    <span class="muted tiny">(@b.RatingCount)</span>
-                                }
-                                else
-                                {
-                                    <span class="muted tiny">Sem avaliações · @b.Views.ToString("N0", brl) visitas</span>
-                                }
-                            </span>
+                        <strong>@b.Title</strong>
+                        <span class="rated-meta">
+                            <span class="avatar" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(owner)</span>
+                            <span class="rated-owner">@owner</span>
+                            @if (b.RatingCount > 0)
+                            {
+                                <span class="rated-star" aria-hidden="true">★</span><b>@b.Average.ToString("0.0", brl)</b><span>(@b.RatingCount)</span>
+                                <span class="sr-only">Nota @b.Average.ToString("0.0", brl) com @b.RatingCount avaliações</span>
+                            }
+                            else
+                            {
+                                <span>@b.Views.ToString("N0", brl) visitas</span>
+                            }
                         </span>
                     </a>
                 </li>

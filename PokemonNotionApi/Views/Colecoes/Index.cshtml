@@ -1,9 +1,8 @@
 @model CollectionsViewModel
 @{ ViewData["Title"] = "Coleções"; }
 <section class="wrap page-head">
-    <p class="eyebrow">Minhas coleções</p>
+    <p class="muted">@Model.Series.Sum(g => g.Count()) coleções no Fichário</p>
     <h1>Coleções</h1>
-    <p class="lead">Escolha uma coleção para abrir o fichário. Cartas que você não tem aparecem apagadas.</p>
 </section>
 @if (Model.Series.Count == 0)
 {

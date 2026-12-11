@@ -671,9 +671,9 @@ form.inline { display: inline; }
 .chart-wrap svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 .chart-guide { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart-hover circle { stroke: var(--panel); stroke-width: 2; }
-.chart-hover .dot-normal { fill: #60a5fa; }
-.chart-hover .dot-foil { fill: var(--accent); }
-.chart-hover .dot-reverse { fill: #c084fc; }
+.chart-hover .dot-normal { fill: #a78bfa; }
+.chart-hover .dot-foil { fill: var(--ok); }
+.chart-hover .dot-reverse { fill: #fde68a; }
 .chart-tip {
   position: absolute; top: 6px; z-index: 2; display: flex; flex-direction: column; gap: 3px; min-width: 150px;
   padding: 9px 11px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line-2);
@@ -1135,3 +1135,182 @@ body.zoom-open { overflow: hidden; }
 }
 .card-art .foil-live { display: block; width: 100%; padding: 0; background: var(--btn); font: inherit; color: inherit; }
 .card-art .foil-live img { width: 100%; }
+
+/* ---------- Fiel ao canvas (design D) ---------- */
+/* Temas de época: só efeitos e saudação; as cores do site continuam as do design */
+html[data-theme] {
+  --bg: #11122f; --bg-2: #14153a; --panel: #1b1d4a; --panel-2: #23255a; --line: #2a2c66; --line-2: #3a3d80;
+  --accent: #c4b5fd; --accent-ink: #11122f;
+}
+html[data-theme] body { background: radial-gradient(70% 520px at 85% -80px, #2b2470 0%, rgba(43, 36, 112, 0) 70%), var(--bg); }
+html[data-theme] .site-header { border-image: none; border-bottom: 1px solid var(--panel-2); box-shadow: none; }
+.season-greeting { border-color: var(--line-2) !important; background: var(--panel) !important; color: var(--ink) !important; }
+
+/* Cabeçalho e rodapé como no design */
+.logo { font: 800 20px var(--display); }
+.logo .logo-mark { display: none; }
+.site-footer { border-top-color: var(--panel-2); }
+.footer-row { color: #8d91c9; }
+
+/* Bolinhas de energia (tipo da carta) */
+.energy { display: inline-block; flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .35);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .75), var(--e, #c9ccd8) 55%); vertical-align: middle; }
+.energy.sm { width: 14px; height: 14px; } .energy.md { width: 22px; height: 22px; } .energy.lg { width: 26px; height: 26px; }
+.e-planta { --e: #5fae3e; } .e-fogo { --e: #e2623b; } .e-agua { --e: #3d8fd6; } .e-eletrico { --e: #e8c22a; }
+.e-psiquico { --e: #9b59c4; } .e-lutador { --e: #c0703a; } .e-sombrio { --e: #4b4d70; } .e-metal { --e: #9aa3b5; }
+.e-dragao { --e: #c9a227; } .e-incolor, .e-energia, .e-treinador { --e: #c9ccd8; }
+
+/* Partes de carta: barra do nome, janela da arte, linhas de "ataque" e rodapé */
+.cf-namebar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cf-tag { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 6px; background: linear-gradient(90deg, #d7dbea, #f4f6fb); box-shadow: inset 0 0 0 1px rgba(20, 22, 58, .2); color: var(--card-ink); white-space: nowrap; }
+.cf-title { flex: 1; min-width: 200px; margin: 0; font: 800 clamp(24px, 3vw, 34px)/1.05 var(--display); letter-spacing: -.03em; color: var(--card-ink); }
+.cf-hp { display: flex; align-items: baseline; gap: 6px; color: var(--card-ink); }
+.cf-hp small { font-size: 12px; font-weight: 800; }
+.cf-hp b { font: 800 clamp(24px, 3vw, 34px) var(--display); }
+.cf-art { margin-top: 14px; padding: 5px; border-radius: 6px; background: #3a3d80; }
+.cf-art > div { position: relative; overflow: hidden; padding: 20px 24px; border-radius: 3px; color: var(--ink);
+  background: radial-gradient(80% 120% at 0% 0%, #3b2f8f 0%, #1a1b4d 60%), #1a1b4d; }
+.cf-art > div::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 18px, rgba(240, 171, 252, .08) 18px 22px, rgba(94, 234, 212, .06) 22px 30px); }
+.cf-art > div > * { position: relative; }
+.cf-stats { margin: 6px 0 0; padding: 0; list-style: none; }
+.cf-stat { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px solid rgba(23, 25, 64, .18); }
+.cf-stat .cost { display: flex; gap: 4px; }
+.cf-stat .what b { display: block; font: 700 16px var(--display); color: var(--card-ink); }
+.cf-stat .what span { font-size: 13px; color: var(--card-muted); }
+.cf-stat .val { font: 800 24px var(--display); color: var(--card-ink); }
+.cf-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--card-muted); }
+.cf-foot b { font-weight: 800; }
+.cf-logo { display: inline-grid; place-items: center; height: 76px; padding: 0 18px; border-radius: 12px; background: #1a1b4d; flex: none; }
+.cf-logo img { height: 62px; width: auto; max-width: 260px; object-fit: contain; }
+.cf-row { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--card-muted); }
+.cf-row span { display: inline-flex; align-items: center; gap: 6px; }
+.cf-row b { color: var(--card-ink); }
+.cf-actions { display: flex; flex-direction: column; gap: 8px; }
+.cf-actions > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.cf-actions .btn { border-radius: 10px; }
+
+/* Faixa do fichário (topo das páginas de fichário) */
+.binder-strip { margin: 20px auto 30px; padding: 16px 20px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px; align-items: center; }
+.binder-strip .feature { width: 84px; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.binder-strip .feature .foil-live { display: block; border: 3px solid var(--btn); border-radius: 9px; }
+.binder-strip .feature img { border-radius: 6px; }
+.binder-strip .rating { margin-top: 8px; }
+.binder-strip .rate-form { margin-top: 4px; }
+.crumbs { margin: 8px 0 14px; font-size: 14px; color: var(--muted); }
+.crumbs a { color: var(--accent); }
+@media (max-width: 900px) { .binder-strip { grid-template-columns: 1fr; } .binder-strip .feature { display: none; } }
+
+/* Bolsos como no design: sem número nem dica em carta que você tem */
+.pocket.owned .pocket-num, .pocket-tip { display: none; }
+.pocket-qty { left: auto; right: -8px; top: -10px; z-index: 4; padding: 3px 9px; background: var(--ok); color: #0b2b27; font-size: 11px; font-weight: 800; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
+.pocket-mine { right: -8px; top: -10px; left: auto; z-index: 4; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); }
+.seg .energy { margin-right: 8px; }
+.seg button { display: inline-flex; align-items: center; }
+.cf-logo-lg { height: 110px; width: 220px; }
+.cf-logo-lg img { height: 90px; }
+.strip-nums { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 34px; margin: 12px 0 10px; font-size: 13px; color: var(--card-muted); }
+.strip-nums b { display: block; font: 800 22px var(--display); color: var(--card-ink); }
+.binder-strip progress { max-width: 520px; }
+.binder-strip .binder-desc { margin: 8px 0 0; }
+.set-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 28px; }
+.set-tile { display: flex; flex-direction: column; padding: 16px 20px 18px; transition: transform .2s, border-color .2s; }
+.set-tile:hover { transform: translateY(-3px); border-color: var(--btn-hover); }
+.set-tile .cf-title { font-size: 22px; min-width: 120px; }
+.set-tile .cf-hp b { font-size: 22px; }
+.set-tile .cf-art { display: block; }
+.set-tile .cf-art > span { display: block; position: relative; overflow: hidden; padding: 16px; border-radius: 3px; background: radial-gradient(80% 120% at 0% 0%, #3b2f8f 0%, #1a1b4d 60%), #1a1b4d; }
+.set-art { display: grid !important; place-items: center; height: 120px; }
+.set-art img { max-width: 80%; max-height: 110px; object-fit: contain; }
+.set-tile .cf-stats { display: block; }
+.set-tile progress { margin-top: 14px; }
+.set-tile .cf-stat { display: grid; }
+.set-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 18px; align-items: center; padding: 12px 16px; border-width: 6px; border-radius: 20px; transition: transform .2s; }
+.set-row:hover { transform: translateY(-2px); }
+.set-row-logo { display: grid; place-items: center; height: 70px; padding: 10px; border-radius: 10px; background: #1a1b4d; }
+.set-row-logo img { max-height: 56px; object-fit: contain; }
+.set-row-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.set-row-name { display: flex; align-items: center; gap: 8px; }
+.set-row-name strong { flex: 1; font: 700 17px var(--display); }
+.set-row .muted { font-size: 13px; }
+/* Início como no design */
+.hero-grid { grid-template-columns: minmax(0, 1fr) 620px; }
+.hero-hello { margin: 0 0 14px; color: var(--muted); font-size: 16px; }
+.hero h1 { font-size: clamp(38px, 4.6vw, 60px); }
+.hero-fan3 { height: 560px; }
+.hero-fan3 button { width: 260px; left: 0; top: 0; }
+.hero-fan3 button:nth-child(1) { transform: translate(0, 70px) rotate(-12deg); z-index: 1; }
+.hero-fan3 button:nth-child(2) { transform: translate(170px, 0); width: 290px; z-index: 2; }
+.hero-fan3 button:nth-child(3) { transform: translate(350px, 80px) rotate(11deg); z-index: 1; }
+.hero-fan3 button:nth-child(1):hover { transform: translate(-10px, 50px) rotate(-8deg) scale(1.06); z-index: 3; }
+.hero-fan3 button:nth-child(2):hover { transform: translate(170px, -14px) scale(1.04); }
+.hero-fan3 button:nth-child(3):hover { transform: translate(360px, 60px) rotate(7deg) scale(1.06); z-index: 3; }
+.set-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.top-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
+.top-cards li { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.top-card { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.top-card .sleeve { display: block; padding: 4px; border-radius: 13px; background: var(--btn); transition: transform .25s, box-shadow .25s, background .25s; }
+.top-card:hover .sleeve, .top-card:focus-visible .sleeve { transform: scale(1.08) translateY(-6px); background: var(--btn-hover); box-shadow: 0 24px 40px -12px #000; }
+.top-card img { border-radius: 9px; width: 100%; }
+.top-card-meta { font-size: 13px; }
+.top-card-meta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-card-meta span { color: var(--ok); font-weight: 800; }
+.rated-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.rated-tile { display: flex; flex-direction: column; gap: 10px; height: 100%; padding: 16px; border-radius: 18px; background: var(--panel); transition: transform .2s, background .2s; }
+.rated-tile:hover { transform: translateY(-3px); background: var(--panel-2); }
+.rated-art { display: grid; place-items: center; height: 150px; padding: 8px; border-radius: 12px; background: #14153a; }
+.rated-art img { max-height: 134px; width: auto; border-radius: 8px; }
+.rated-art.is-logo img { max-width: 85%; max-height: 90px; border-radius: 0; object-fit: contain; }
+.rated-tile strong { font: 700 16px var(--display); }
+.rated-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.rated-owner { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rated-meta b { color: var(--ink); }
+.rated-star { color: var(--star); }
+@media (max-width: 1100px) { .hero-grid { grid-template-columns: 1fr; } .hero-fan3 { width: 620px; max-width: 100%; margin: 0 auto; } .set-rows { grid-template-columns: 1fr; } .top-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rated-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .hero-fan3 { height: 360px; transform: scale(.6); transform-origin: left top; } .top-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rated-grid { grid-template-columns: 1fr; } }
+/* Página da carta como no design */
+.card-detail { padding-top: 8px; }
+.card-meta { display: flex; align-items: center; gap: 16px; margin: 14px 0 4px; font-size: 14px; color: var(--card-muted); }
+.card-meta .cf-logo { height: 64px; padding: 0 14px; }
+.card-meta .cf-logo img { height: 52px; }
+.copies { margin-top: 16px; }
+.copies h2 { margin: 0 0 4px; font: 700 15px var(--display); }
+.copy-line { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(23, 25, 64, .18); }
+.copy-line .what b { display: block; font: 700 16px var(--display); }
+.copy-line .what span { font-size: 13px; color: var(--card-muted); }
+.copy-line .stepper { display: flex; align-items: center; gap: 4px; }
+.copy-line .stepper b { width: 36px; text-align: center; font: 800 20px var(--display); color: var(--card-ink); }
+.card-panel .step { width: 40px; height: 40px; border-radius: 10px; font-size: 18px; }
+.copies-summary { margin: 14px 0; font-size: 15px; font-weight: 700; }
+.copies.is-added .copies-summary { color: #0f766e; }
+.card-panel .add-to-binder { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; }
+.card-panel .add-to-binder select { flex: 1; min-width: 180px; height: 44px; border-radius: 10px; padding: 0 10px; font: 600 14px var(--font); }
+.card-panel .add-to-binder .btn { border-radius: 10px; }
+.price-history { margin-top: 40px; }
+.price-history .chart-panel { margin: 0; padding: 10px 10px 4px; border-radius: 18px; border: 0; background: var(--panel); }
+.price-history .panel-head { border-bottom: 0; }
+.price-history .panel-head h2 { font: 700 22px var(--display); }
+.s-normal { stroke: #a78bfa; } .s-foil { stroke: var(--ok); } .s-reverse { stroke: #fde68a; }
+.l-normal { background: #a78bfa; } .l-foil { background: var(--ok); } .l-reverse { background: #fde68a; }
+.dot-normal { fill: #a78bfa; } .dot-foil { fill: var(--ok); } .dot-reverse { fill: #fde68a; }
+.chart-tip { background: var(--ink); color: var(--card-ink); border: 0; border-radius: 12px; }
+.chart-tip strong, .chart-tip b { color: var(--card-ink); }
+/* Ajustes: botões azul-escuros nos painéis claros, título dos cartões, início alinhado */
+:is(.binder-head, .card-panel, .cardframe) .btn-primary, .card-panel .step-add { background: var(--btn); border-color: var(--btn-line); color: #fff; }
+:is(.binder-head, .card-panel, .cardframe) .btn-primary:hover, .card-panel .step-add:hover { background: var(--btn-hover); }
+:is(.binder-head, .card-panel, .cardframe) progress::-webkit-progress-value { background: var(--btn); }
+:is(.binder-head, .card-panel, .cardframe) progress::-moz-progress-bar { background: var(--btn); }
+.cf-logo-lg img { max-width: 196px; }
+.set-tile .cf-namebar { flex-wrap: nowrap; align-items: flex-start; }
+.set-tile .cf-title { min-width: 0; font-size: 20px; }
+.set-tile .cf-hp { white-space: nowrap; }
+.page-home .hero .wrap { width: min(1320px, calc(100% - 40px)); }
+.hero-grid { grid-template-columns: minmax(0, 1fr) 600px; gap: 40px; }
+.seg a, .seg button { display: inline-flex; align-items: center; justify-content: center; }
+/* Meus fichários: capas com moldura de carta */
+.custom-card { border: 10px solid var(--btn); background: var(--card-panel); color: var(--card-ink); border-radius: 22px; padding: 12px; transition: transform .2s, border-color .2s; }
+.custom-card:hover { transform: translateY(-3px); border-color: var(--btn-hover); }
+.custom-card .custom-cover { padding: 5px; border-radius: 6px; background: radial-gradient(80% 120% at 0% 0%, #3b2f8f 0%, #1a1b4d 60%), #1a1b4d; box-shadow: 0 0 0 5px #3a3d80; }
+.custom-card strong { color: var(--card-ink); }
+.custom-card .muted { color: var(--card-muted); }
+.custom-card .pill { background: var(--btn); color: #fff; border-color: var(--btn-line); }

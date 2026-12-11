@@ -1,15 +1,21 @@
 @model SetProgress
-@{ var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR"); }
-<a class="set-card" href="/colecoes/@Model.Set.Id">
-    <span class="set-logo">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="@Model.Set.Name" loading="lazy"> }</span>
-    <span class="set-body">
-        <span class="set-series">@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? $" · {d.Year}" : "")</span>
-        <strong class="set-name">@Model.Set.Name</strong>
-        <progress max="100" value="@Model.Percent">@Model.Percent%</progress>
-        <span class="set-foot">
-            <span><b>@Model.Owned</b>/@Model.Set.Total cartas</span>
-            <span class="pct">@Model.Percent%</span>
-        </span>
-        <span class="set-value">@Model.Value.ToString("C", brl)</span>
+@{
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    string[] palette = ["e-psiquico", "e-fogo", "e-eletrico", "e-agua", "e-planta", "e-dragao"];
+    var energy = palette[Model.Set.Id.Sum(c => c) % palette.Length];
+}
+<a class="cardframe set-tile" href="/colecoes/@Model.Set.Id">
+    <span class="cf-namebar">
+        <span class="cf-tag">@Model.Set.Id</span>
+        <strong class="cf-title">@Model.Set.Name</strong>
+        <span class="cf-hp"><small>CARTAS</small><b>@Model.Set.Total</b></span>
+        <span class="energy lg @energy" aria-hidden="true"></span>
     </span>
+    <span class="cf-art"><span class="set-art">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" loading="lazy"> }</span></span>
+    <span class="cf-stats">
+        <span class="cf-stat"><span class="cost"><i class="energy md @energy"></i><i class="energy md @energy"></i></span><span class="what"><b>Você tem</b><span>@Model.Percent% da coleção</span></span><span class="val">@Model.Owned</span></span>
+        <span class="cf-stat"><span class="cost"><i class="energy md e-incolor"></i></span><span class="what"><b>Valor das suas</b><span>pela Liga de hoje</span></span><span class="val">@Model.Value.ToString("C0", brl)</span></span>
+    </span>
+    <progress max="100" value="@Model.Percent">@Model.Percent%</progress>
+    <span class="cf-foot"><span>@Model.Set.Series</span><b>@(Model.Set.ReleaseDate is { } d ? "lançada em " + d.ToString("dd/MM/yyyy", brl) : "")</b></span>
 </a>

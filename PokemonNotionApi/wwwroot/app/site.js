@@ -90,13 +90,18 @@
   function setupSlotDialog(binder) {
     const dialog = document.querySelector("[data-slot-dialog]");
     if (!dialog) return;
-    binder.addEventListener("click", (e) => {
-      const pocket = e.target.closest(".pocket");
-      if (!pocket) return;
+    const openSlot = (pocket) => {
       dialog.querySelector("[data-slot-title]").textContent = pocket.dataset.cardName;
       dialog.querySelector("[data-slot-card]").value = pocket.dataset.cardId;
       dialog.querySelector("[data-slot-detail]").href = "/cartas/" + encodeURIComponent(pocket.dataset.cardId);
       dialog.showModal();
+    };
+    // Carta com imagem abre ampliada (com "Opções da carta"); as outras abrem o diálogo direto.
+    binder.editPocket = openSlot;
+    binder.editLabel = "Opções da carta";
+    binder.addEventListener("click", (e) => {
+      const pocket = e.target.closest(".pocket");
+      if (pocket && !(pocket.classList.contains("owned") && pocket.dataset.imgLarge)) openSlot(pocket);
     });
   }
 
@@ -111,9 +116,7 @@
     const bar = document.querySelector("[data-owned-bar]");
     let current = null;
 
-    binder.addEventListener("click", (e) => {
-      const pocket = e.target.closest(".pocket");
-      if (!pocket) return;
+    const openQty = (pocket) => {
       current = pocket;
       dialog.dataset.currentCard = pocket.dataset.cardId;
       title.textContent = pocket.dataset.cardName;
@@ -124,6 +127,13 @@
       error.hidden = true;
       dialog.showModal();
       form.elements.normal.focus();
+    };
+    // Carta que você tem abre ampliada (com "Editar quantidades"); a que falta abre o diálogo direto.
+    binder.editPocket = openQty;
+    binder.editLabel = "Editar quantidades";
+    binder.addEventListener("click", (e) => {
+      const pocket = e.target.closest(".pocket");
+      if (pocket && !(pocket.classList.contains("owned") && pocket.dataset.imgLarge)) openQty(pocket);
     });
     dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
 
@@ -698,7 +708,9 @@
     const ask = make("button", "btn btn-primary", "Perguntar sobre esta carta");
     ask.type = "button";
     const open = make("a", "btn btn-ghost", "Abrir página da carta");
-    actions.append(ask, open);
+    const edit = make("button", "btn btn-primary");
+    edit.type = "button";
+    actions.append(edit, ask, open);
     const nav = make("div", "zoom-nav");
     const prev = make("button", "icon-btn", "‹");
     const next = make("button", "icon-btn", "›");
@@ -737,6 +749,8 @@
       open.hidden = !d.href;
       if (d.href) open.href = d.href;
       ask.hidden = !document.querySelector("#send-message");
+      edit.hidden = !d.edit;
+      edit.textContent = d.editLabel || "";
       nav.hidden = list.length < 2;
       pos.textContent = `${index + 1} de ${list.length}`;
       // reinicia a animação de abrir
@@ -761,6 +775,11 @@
     root.addEventListener("click", (e) => { if (e.target === root || e.target === body) hide(); });
     prev.addEventListener("click", () => show(index - 1));
     next.addEventListener("click", () => show(index + 1));
+    edit.addEventListener("click", () => {
+      const d = list[index]();
+      hide();
+      d.edit?.();
+    });
     ask.addEventListener("click", () => {
       hide();
       document.querySelector("#send-message")?.showModal?.();
@@ -794,6 +813,7 @@
         n: ds.priceN, f: ds.priceF, r: ds.priceR,
         mine: owner > 0 ? `Você tem ×${owner}` : viewer > 0 ? `Você também tem ×${viewer}` : "",
         href: "/cartas/" + encodeURIComponent(ds.cardId),
+        edit: binder.editPocket ? () => binder.editPocket(pocket) : null, editLabel: binder.editLabel,
       };
     };
   }
@@ -813,7 +833,7 @@
       };
       binder.addEventListener("click", (e) => {
         const pocket = e.target.closest(".pocket.owned");
-        if (pocket) openPocket(pocket);
+        if (pocket && pocket.dataset.imgLarge) openPocket(pocket);
       });
       binder.addEventListener("keydown", (e) => {
         const pocket = e.target.closest?.(".pocket.owned");
@@ -833,10 +853,11 @@
   }));
   // Cartas soltas (início, página da carta): data-* no próprio elemento.
   document.querySelectorAll("[data-zoom-card]").forEach((el) => el.addEventListener("click", () => {
-    const group = Array.from(el.parentElement.querySelectorAll(":scope > [data-zoom-card]"));
+    const scope = el.closest(".top-cards, .hero-fan") || el.parentElement;
+    const group = Array.from(scope.querySelectorAll("[data-zoom-card]"));
     const items = group.map((g) => () => ({
       img: g.dataset.imgLarge, name: g.dataset.cardName, rarity: g.dataset.rarity, where: g.dataset.where,
-      logo: g.dataset.setLogo, n: g.dataset.priceN, f: g.dataset.priceF, r: g.dataset.priceR, href: g.dataset.href || "",
+      logo: g.dataset.setLogo, n: g.dataset.priceN, f: g.dataset.priceF, r: g.dataset.priceR, href: g.dataset.href || "", mine: g.dataset.mine || "",
     }));
     zoom.openAt(items, group.indexOf(el), el);
   }));

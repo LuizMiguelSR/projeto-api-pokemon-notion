@@ -4,21 +4,25 @@
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     var b = Model.Binder;
 }
-<section class="wrap binder-head">
-    <a class="back" href="/ficharios">← Meus fichários</a>
-    <div class="binder-title">
-        <div>
-            <p class="eyebrow">Fichário personalizado</p>
-            <h1>@b.Name</h1>
-            @if (b.Description is { } d) { <p class="muted binder-desc">@d</p> }
+<section class="wrap"><p class="crumbs"><a href="/ficharios">Meus fichários</a> / @b.Name</p></section>
+<section class="wrap cardframe binder-strip">
+    <span></span>
+    <div>
+        <div class="cf-namebar">
+            <span class="cf-tag">@(b.IsPublic ? "Público" : "Privado")</span>
+            <h1 class="cf-title">@b.Name</h1>
+            <span class="cf-hp"><small>CARTAS</small><b>@Model.Slots.Count</b></span>
+            <span class="energy lg e-dragao" aria-hidden="true"></span>
         </div>
+        @if (b.Description is { } d) { <p class="muted binder-desc">@d</p> }
+        <div class="cf-row"><span><i class="energy sm e-incolor" aria-hidden="true"></i>valor <b>@Model.Value.ToString("C", brl)</b></span></div>
     </div>
-    <div class="binder-stats">
-        <div class="stat"><span>Cartas</span><strong>@Model.Slots.Count</strong></div>
-        <div class="stat"><span>Valor</span><strong>@Model.Value.ToString("C", brl)</strong></div>
+    <div class="cf-actions">
         <button type="button" class="btn btn-primary" data-open-dialog="#pick-cards">+ Adicionar cartas</button>
-        <button type="button" class="btn btn-ghost" data-open-share>Compartilhar</button>
-        <button type="button" class="btn btn-ghost" data-open-dialog="#edit-binder">Editar</button>
+        <div>
+            <button type="button" class="btn btn-ghost" data-open-share>Compartilhar</button>
+            <button type="button" class="btn btn-ghost" data-open-dialog="#edit-binder">Editar</button>
+        </div>
     </div>
 </section>
 <section class="wrap">
