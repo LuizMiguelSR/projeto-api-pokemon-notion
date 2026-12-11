@@ -4,7 +4,7 @@
     var energy = palette[Model.Set.Id.Sum(c => c) % palette.Length];
 }
 <a class="cardframe set-row" href="/colecoes/@Model.Set.Id">
-    <span class="set-row-logo">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" loading="lazy"> }</span>
+    <span class="set-row-logo">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" loading="lazy" data-logo-name="@Model.Set.Name"> } else { <span class="logo-text">@Model.Set.Name</span> }</span>
     <span class="set-row-body">
         <span class="set-row-name"><strong>@Model.Set.Name</strong><i class="energy md @energy" aria-hidden="true"></i></span>
         <span class="muted"><b>@Model.Owned</b> de @Model.Set.Total cartas</span>

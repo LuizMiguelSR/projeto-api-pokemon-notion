@@ -290,6 +290,18 @@
     }));
   });
 
+  // ---------- Logo de coleção que não carrega: mostra o nome escrito ----------
+  const logoFallback = (img) => {
+    const text = document.createElement("span");
+    text.className = "logo-text";
+    text.textContent = img.dataset.logoName || img.alt || "";
+    img.replaceWith(text);
+  };
+  document.querySelectorAll("img[data-logo-name]").forEach((img) => {
+    if (img.complete && img.naturalWidth === 0) logoFallback(img);
+    else img.addEventListener("error", () => logoFallback(img), { once: true });
+  });
+
   // ---------- Clicar fora de uma janela fecha ----------
   // Só fecha se o clique começou e terminou fora da caixa (arrastar ao selecionar texto não fecha).
   let downOutside = null;

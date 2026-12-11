@@ -11,7 +11,7 @@
         <span class="cf-hp"><small>CARTAS</small><b>@Model.Set.Total</b></span>
         <span class="energy lg @energy" aria-hidden="true"></span>
     </span>
-    <span class="cf-art"><span class="set-art">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" loading="lazy"> }</span></span>
+    <span class="cf-art"><span class="set-art">@if (Model.Set.LogoUrl is { } logo) { <img src="@logo" alt="" loading="lazy" data-logo-name="@Model.Set.Name"> } else { <span class="logo-text">@Model.Set.Name</span> }</span></span>
     <span class="cf-stats">
         <span class="cf-stat"><span class="cost"><i class="energy md @energy"></i><i class="energy md @energy"></i></span><span class="what"><b>Você tem</b><span>@Model.Percent% da coleção</span></span><span class="val">@Model.Owned</span></span>
         <span class="cf-stat"><span class="cost"><i class="energy md e-incolor"></i></span><span class="what"><b>Valor das suas</b><span>pela Liga de hoje</span></span><span class="val">@Model.Value.ToString("C0", brl)</span></span>

@@ -25,7 +25,7 @@
     <div>
         <div class="cf-namebar">
             <span class="cf-tag">Fichário de @Model.OwnerName</span>
-            <h1 class="cf-title">@if (Model.Set.LogoUrl is { } logo) { <span class="cf-logo"><img src="@logo" alt="@Model.Set.Name"></span> } else { @Model.Set.Name }</h1>
+            <h1 class="cf-title">@if (Model.Set.LogoUrl is { } logo) { <span class="cf-logo"><img src="@logo" alt="@Model.Set.Name" data-logo-name="@Model.Set.Name"></span> } else { @Model.Set.Name }</h1>
             <span class="cf-hp"><small>CARTAS</small><b>@Model.Owned</b></span>
             <span class="energy lg @Energy.Class(feature?.Card.Type)" aria-hidden="true"></span>
         </div>

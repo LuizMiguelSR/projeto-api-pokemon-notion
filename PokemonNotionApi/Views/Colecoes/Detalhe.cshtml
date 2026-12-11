@@ -8,7 +8,7 @@
 }
 <section class="wrap"><p class="crumbs"><a href="/colecoes">Coleções</a> / @Model.Set.Name</p></section>
 <section class="wrap cardframe binder-strip">
-    @if (Model.Set.LogoUrl is { } logo) { <span class="cf-logo cf-logo-lg"><img src="@logo" alt=""></span> } else { <span></span> }
+    @if (Model.Set.LogoUrl is { } logo) { <span class="cf-logo cf-logo-lg"><img src="@logo" alt="" data-logo-name="@Model.Set.Name"></span> } else { <span class="cf-logo cf-logo-lg"><span class="logo-text">@Model.Set.Name</span></span> }
     <div>
         <div class="cf-namebar">
             <span class="cf-tag">@Model.Set.Id</span>

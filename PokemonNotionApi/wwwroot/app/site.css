@@ -1495,3 +1495,8 @@ html[data-theme="inverno"] .season-peek b:nth-child(2) { display: block; backgro
 .add-price { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ok); }
 .add-price.is-loading { color: var(--muted); font-weight: 600; animation: price-wait 1.2s ease-in-out infinite; }
 @keyframes price-wait { 50% { opacity: .45; } }
+/* Coleção sem logo (ou logo que não carregou): o nome escrito no lugar */
+.logo-text { display: block; max-width: 90%; text-align: center; font: 800 clamp(16px, 2vw, 24px)/1.1 var(--display); letter-spacing: -.02em;
+  color: #fff; text-shadow: 0 2px 0 #3b2f8f, 0 0 18px rgba(196, 181, 253, .45); text-wrap: balance; }
+.set-row-logo .logo-text, .cf-logo .logo-text { font-size: 14px; }
+.cf-logo-lg .logo-text { font-size: 20px; }

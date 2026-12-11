@@ -9,7 +9,7 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         "default-src 'self'; " +
         "script-src 'self'; " +
         "style-src 'self'; " +
-        "img-src 'self' data: https://assets.tcgdex.net; " +
+        "img-src 'self' data: https://assets.tcgdex.net https://images.pokemontcg.io https://images.scrydex.com; " +
         "font-src 'self'; " +
         "connect-src 'self'; " +
         "form-action 'self' https://accounts.google.com; " +

@@ -71,7 +71,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<BackgroundJobService>();
         services.AddTransient<ScraplingPageFetcher>();
         services.AddHttpClient<LigaPokemonScraperService>();
+        services.AddHttpClient<SetArtworkService>(c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddHttpClient<TcgDexImportService>(c => c.Timeout = TimeSpan.FromSeconds(90));
+        services.AddHostedService<SetArtworkBackfillService>();
         services.AddScoped<PriceUpdateService>();
         services.AddScoped<ObsidianCardImportService>();
         services.AddHostedService<AutomaticSyncService>();

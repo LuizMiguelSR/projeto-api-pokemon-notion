@@ -22,6 +22,7 @@ public sealed partial class TcgDexImportService(
     ICatalogRepository catalog,
     IMemoryCache cache,
     IOptions<TcgDexOptions> options,
+    SetArtworkService artwork,
     ILogger<TcgDexImportService> logger)
 {
     // Uma importação por coleção de cada vez, mesmo com vários usuários adicionando cartas ao mesmo tempo.
@@ -160,6 +161,12 @@ public sealed partial class TcgDexImportService(
             DateOnly.TryParseExact(set.ReleaseDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null,
             set.CardCount?.Official ?? set.Cards.Count, set.CardCount?.Total ?? set.Cards.Count,
             Image(set.Logo, ".webp"), Image(set.Symbol, ".webp"));
+        // Sem logo ou símbolo em português: tenta a TCGdex em inglês e a pokemontcg.io.
+        if (cardSet.LogoUrl is null || cardSet.SymbolUrl is null)
+        {
+            var (logo, symbol) = await artwork.FindAsync(cardSet.Id, cardSet.PrintedTotal, cardSet.ReleaseDate, cancellationToken);
+            cardSet = cardSet with { LogoUrl = cardSet.LogoUrl ?? logo, SymbolUrl = cardSet.SymbolUrl ?? symbol };
+        }
         await catalog.UpsertSetAsync(cardSet, cancellationToken);
 
         // A listagem da coleção não traz raridade/tipo: busca o detalhe de cada carta, com paralelismo limitado.

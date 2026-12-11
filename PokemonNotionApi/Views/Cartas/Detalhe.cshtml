@@ -32,7 +32,7 @@
                 <span class="energy lg @energy" aria-hidden="true"></span>
             </div>
             <div class="card-meta">
-                @if (Model.Set.LogoUrl is { } setLogo) { <a class="cf-logo" href="/colecoes/@Model.Set.Id"><img src="@setLogo" alt="@Model.Set.Name"></a> }
+                @if (Model.Set.LogoUrl is { } setLogo) { <a class="cf-logo" href="/colecoes/@Model.Set.Id"><img src="@setLogo" alt="@Model.Set.Name" data-logo-name="@Model.Set.Name"></a> } else { <a class="cf-logo" href="/colecoes/@Model.Set.Id"><span class="logo-text">@Model.Set.Name</span></a> }
                 <span>@(Model.Card.Rarity ?? "Sem raridade")@(Model.Card.Type is { Length: > 0 } t ? $", {t}" : "")<br>@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? $", {d.Year}" : "")</span>
             </div>
 
