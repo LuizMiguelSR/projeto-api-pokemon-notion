@@ -1372,3 +1372,103 @@ html[data-theme] .site-header { border-image: none; border-bottom: 1px solid var
 }
 .chat.msg-panel > * { max-width: none; }
 .msg-panel .chat-list { margin: 0; }
+
+/* ---------- Enfeites dos temas (desenhos em /fx) ---------- */
+/* Partícula com desenho: sem caractere, só a imagem */
+html[data-theme] .season-fx i { background-repeat: no-repeat; background-position: center; background-size: contain; }
+html[data-theme="pascoa"] .season-fx i, html[data-theme="natal"] .season-fx i:nth-child(3n),
+html[data-theme="ano-novo"] .season-fx i, html[data-theme="verao"] .season-fx i, html[data-theme="halloween"] .season-fx i {
+  width: calc(var(--fx-w, 26px) * var(--s, 1)); height: calc(var(--fx-h, 30px) * var(--s, 1));
+}
+html[data-theme="pascoa"] .season-fx i::before, html[data-theme="natal"] .season-fx i:nth-child(3n)::before,
+html[data-theme="ano-novo"] .season-fx i::before, html[data-theme="verao"] .season-fx i::before, html[data-theme="halloween"] .season-fx i::before { content: none; }
+
+/* Quem espia pelas beiradas da tela */
+.season-peek { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.season-peek b { position: absolute; bottom: 0; width: 90px; height: 100px; background: no-repeat center bottom / contain;
+  transform: translateY(105%); animation: fx-peek var(--pd, 16s) ease-in-out var(--pdelay, 0s) infinite; }
+.season-peek b:nth-child(1) { left: 6%; --pdelay: -3s; }
+.season-peek b:nth-child(2) { right: 4%; --pd: 19s; --pdelay: -11s; }
+.season-peek b:nth-child(3) { left: 46%; --pd: 23s; --pdelay: -17s; }
+@keyframes fx-peek {
+  0%, 62%, 100% { transform: translateY(105%); }
+  68%, 82% { transform: translateY(4%); }
+  72% { transform: translateY(0) rotate(-5deg); }
+  77% { transform: translateY(2%) rotate(5deg); }
+}
+
+/* Páscoa: ovos coloridos caindo devagar e coelhos escondidos */
+html[data-theme="pascoa"] .season-fx i { --fx-w: 24px; --fx-h: 29px; opacity: .8; animation-name: fx-fall; top: -40px; }
+html[data-theme="pascoa"] .season-fx i:nth-child(5n+1) { background-image: url(/fx/egg-pink.svg); }
+html[data-theme="pascoa"] .season-fx i:nth-child(5n+2) { background-image: url(/fx/egg-mint.svg); }
+html[data-theme="pascoa"] .season-fx i:nth-child(5n+3) { background-image: url(/fx/egg-blue.svg); }
+html[data-theme="pascoa"] .season-fx i:nth-child(5n+4) { background-image: url(/fx/egg-yellow.svg); }
+html[data-theme="pascoa"] .season-fx i:nth-child(5n)   { background-image: url(/fx/egg-lilac.svg); }
+html[data-theme="pascoa"] .season-peek b { background-image: url(/fx/bunny.svg); }
+
+/* Natal: neve com gorros de Papai Noel caindo, gorro no logo */
+html[data-theme="natal"] .season-fx i:nth-child(3n) { --fx-w: 30px; --fx-h: 27px; opacity: .9; background-image: url(/fx/santa-hat.svg); }
+html[data-theme="natal"] .logo { position: relative; }
+html[data-theme="natal"] .logo::before { content: ""; position: absolute; left: -12px; top: -15px; width: 30px; height: 27px;
+  background: url(/fx/santa-hat.svg) no-repeat center / contain; transform: rotate(-22deg); pointer-events: none; }
+html[data-theme="natal"] .season-peek { display: none; }
+
+/* Ano Novo: fogos estourando em vários pontos e cores */
+html[data-theme="ano-novo"] .season-fx i { --fx-w: 90px; --fx-h: 90px; background-image: url(/fx/firework.svg); opacity: 0;
+  animation-name: fx-burst; animation-timing-function: ease-out; top: var(--y, 30vh); }
+html[data-theme="ano-novo"] .season-fx i:nth-child(n+11) { display: none; }
+html[data-theme="ano-novo"] .season-fx i:nth-child(4n+1) { background-image: url(/fx/firework-pink.svg); }
+html[data-theme="ano-novo"] .season-fx i:nth-child(4n+2) { background-image: url(/fx/firework-teal.svg); }
+html[data-theme="ano-novo"] .season-fx i:nth-child(4n+3) { background-image: url(/fx/firework-violet.svg); }
+html[data-theme="ano-novo"] .season-fx i { --d: 5s; }
+html[data-theme="ano-novo"] .season-fx i:nth-child(odd) { --d: 6.5s; }
+@keyframes fx-burst {
+  0%, 55% { transform: scale(.05); opacity: 0; }
+  58% { opacity: 1; }
+  80% { transform: scale(1.15); opacity: .85; }
+  100% { transform: scale(1.3) translateY(14px); opacity: 0; }
+}
+html[data-theme="ano-novo"] .season-peek { display: none; }
+
+/* Verão: bolas de praia quicando no rodapé e guarda-sol no canto */
+html[data-theme="verao"] .season-fx i { display: none; }
+html[data-theme="verao"] .season-fx i:nth-child(-n+3) { display: block; --fx-w: 46px; --fx-h: 46px; background-image: url(/fx/beach-ball.svg);
+  top: auto; bottom: 8px; left: 0; opacity: .95; animation: fx-bounce var(--d) linear var(--delay) infinite; }
+html[data-theme="verao"] .season-fx i:nth-child(1) { --d: 18s; --delay: -2s; --s: 1; }
+html[data-theme="verao"] .season-fx i:nth-child(2) { --d: 24s; --delay: -13s; --s: .75; }
+html[data-theme="verao"] .season-fx i:nth-child(3) { --d: 30s; --delay: -21s; --s: .6; }
+@keyframes fx-bounce {
+  0%   { transform: translate(-60px, 0) rotate(0); }
+  10%  { transform: translate(10vw, -38vh) rotate(140deg); }
+  20%  { transform: translate(20vw, 0) rotate(280deg); }
+  30%  { transform: translate(30vw, -26vh) rotate(420deg); }
+  40%  { transform: translate(40vw, 0) rotate(560deg); }
+  50%  { transform: translate(50vw, -32vh) rotate(700deg); }
+  60%  { transform: translate(60vw, 0) rotate(840deg); }
+  70%  { transform: translate(70vw, -22vh) rotate(980deg); }
+  80%  { transform: translate(80vw, 0) rotate(1120deg); }
+  90%  { transform: translate(90vw, -28vh) rotate(1260deg); }
+  100% { transform: translate(calc(100vw + 60px), 0) rotate(1400deg); }
+}
+html[data-theme="verao"] .season-peek b { display: none; }
+html[data-theme="verao"] .season-peek b:nth-child(2) { display: block; width: 150px; height: 160px; right: -24px; background-image: url(/fx/parasol.svg);
+  transform: none; animation: fx-sway 6s ease-in-out infinite; transform-origin: 60% 100%; opacity: .9; }
+@keyframes fx-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+/* Halloween: morcegos voando e abóboras espiando */
+html[data-theme="halloween"] .season-fx i { --fx-w: 64px; --fx-h: 32px; background-image: url(/fx/bat.svg); opacity: .85; }
+html[data-theme="halloween"] .season-peek b { background-image: url(/fx/pumpkin.svg); width: 100px; height: 82px; }
+
+/* Inverno: neve e boneco de neve espiando */
+html[data-theme="inverno"] { --fx-glyph: "❄"; --fx-size: 16px; --fx-opacity: .7; }
+html[data-theme="inverno"] .season-peek b { display: none; }
+html[data-theme="inverno"] .season-peek b:nth-child(2) { display: block; background-image: url(/fx/snowman.svg); }
+
+/* Menos movimento: enfeites parados, discretos */
+@media (prefers-reduced-motion: reduce) {
+  .season-peek b { animation: none; transform: translateY(45%); }
+  html[data-theme="verao"] .season-fx i { animation: none; left: 30%; }
+  html[data-theme="verao"] .season-peek b:nth-child(2) { animation: none; transform: none; }
+  html[data-theme="ano-novo"] .season-fx i { animation-duration: 12s; }
+}
+@media (max-width: 640px) { .season-peek b { width: 60px; height: 66px; } html[data-theme="verao"] .season-peek b:nth-child(2) { width: 100px; height: 106px; } }

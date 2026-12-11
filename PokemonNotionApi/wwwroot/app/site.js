@@ -285,6 +285,22 @@
     }));
   });
 
+  // ---------- Clicar fora de uma janela fecha ----------
+  // Só fecha se o clique começou e terminou fora da caixa (arrastar ao selecionar texto não fecha).
+  let downOutside = null;
+  const outside = (dialog, e) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  document.addEventListener("pointerdown", (e) => {
+    downOutside = e.target instanceof HTMLDialogElement && e.target.open && outside(e.target, e) ? e.target : null;
+  });
+  document.addEventListener("click", (e) => {
+    const d = e.target;
+    if (d instanceof HTMLDialogElement && d.open && d === downOutside && outside(d, e)) d.close();
+    downOutside = null;
+  });
+
   // ---------- Diálogos simples e confirmações ----------
   document.querySelectorAll("[data-open-dialog]").forEach((btn) => btn.addEventListener("click", () => {
     const dialog = document.querySelector(btn.dataset.openDialog);
