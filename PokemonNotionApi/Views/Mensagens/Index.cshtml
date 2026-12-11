@@ -1,38 +1,15 @@
 @model IReadOnlyList<ConversationSummary>
-@{
-    ViewData["Title"] = "Mensagens";
-    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-}
-<section class="wrap page-head">
-    <p class="eyebrow">Mensagens</p>
-    <h1>Conversas</h1>
+@{ ViewData["Title"] = "Mensagens"; }
+<section class="wrap msg-head">
+    <h1>Mensagens</h1>
     <p class="muted notify-hint" data-notify-hint hidden>Quer saber de mensagens novas mesmo com o site em outra aba? <button type="button" class="link-btn" data-enable-notifications>Ativar notificações</button></p>
-    <p class="muted">Para começar uma conversa, abra o fichário compartilhado de alguém e use “Mandar mensagem”. Combine trocas com respeito: veja as <a href="/regras">regras</a>.</p>
 </section>
-<section class="wrap">
-    @if (Model.Count == 0)
-    {
-        <p class="empty">Nenhuma conversa ainda.</p>
-    }
-    else
-    {
-        <ul class="conversation-list" data-conversation-list>
-            @foreach (var c in Model)
-            {
-                <li>
-                    <a class="conversation @(c.Unread > 0 ? "is-unread" : null)" href="/mensagens/@c.Id" data-conversation="@c.Id">
-                        <span class="avatar" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(c.OtherName)</span>
-                        <span class="conversation-body">
-                            <strong>@c.OtherName</strong>
-                            <span class="muted" data-preview>@(c.LastFromMe ? "Você: " : "")@c.Preview</span>
-                        </span>
-                        <span class="conversation-meta">
-                            <span class="muted tiny" data-time>@c.LastMessageAt.ToLocalTime().ToString("dd/MM HH:mm", brl)</span>
-                            @if (c.Unread > 0) { <span class="badge-count">@c.Unread</span> }
-                        </span>
-                    </a>
-                </li>
-            }
-        </ul>
-    }
+<section class="wrap msg-layout">
+    <nav class="msg-side" aria-label="Conversas">
+        <partial name="_ConversationList" model="(Model, (Guid?)null)" />
+    </nav>
+    <div class="msg-panel msg-placeholder">
+        <p><b>Escolha uma conversa</b></p>
+        <p class="muted">Para começar uma nova, abra o fichário compartilhado de alguém e use “Mandar mensagem”. Combine trocas com respeito: veja as <a href="/regras">regras</a>.</p>
+    </div>
 </section>

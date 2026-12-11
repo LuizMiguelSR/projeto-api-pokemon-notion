@@ -521,6 +521,9 @@
   const chatId = chat?.dataset.conversationId;
   const chatList = chat?.querySelector(".chat-list");
 
+  // A conversa rola dentro do painel: abre já na última mensagem.
+  if (chatList) chatList.scrollTop = chatList.scrollHeight;
+
   const renderMessage = (m) => {
     const li = el("li", "chat-msg" + (m.mine ? " is-mine" : ""));
     li.dataset.messageId = String(m.id);
@@ -559,15 +562,15 @@
     return li;
   };
 
-  const updateConversationList = (m) => {
-    if (window.location.pathname !== "/mensagens") return false;
+  const updateConversationList = (m, open = false) => {
+    if (!window.location.pathname.startsWith("/mensagens")) return false;
     const list = document.querySelector("[data-conversation-list]");
     if (!list) { window.location.reload(); return true; } // primeira conversa: lista ainda vazia
     const link = list.querySelector(`[data-conversation="${m.conversationId}"]`);
     if (!link) { window.location.reload(); return true; }
     link.querySelector("[data-preview]").textContent = (m.mine ? "Você: " : "") + m.body.slice(0, 90) + (m.body.length > 90 ? "…" : "");
     link.querySelector("[data-time]").textContent = fmtTime(m.createdAt);
-    if (!m.mine) {
+    if (!m.mine && !open) {
       link.classList.add("is-unread");
       const metaBox = link.querySelector(".conversation-meta");
       let b = metaBox.querySelector(".badge-count");
@@ -590,7 +593,8 @@
       if (chatId && chatId === m.conversationId && chatList) {
         if (chatList.querySelector(`[data-message-id="${m.id}"]`)) return; // já está (ex.: minha própria resposta)
         chatList.append(renderMessage(m));
-        chatList.lastElementChild.scrollIntoView({ block: "end", behavior: "smooth" });
+        chatList.scrollTo({ top: chatList.scrollHeight, behavior: "smooth" });
+        updateConversationList(m, true);
         if (!m.mine && document.visibilityState === "visible") connection.invoke("MarkRead", m.conversationId).catch(() => {});
         if (!m.mine) systemNotify(`Mensagem de ${m.senderName}`, m.body.slice(0, 120), "/mensagens/" + m.conversationId, m.conversationId);
         return;

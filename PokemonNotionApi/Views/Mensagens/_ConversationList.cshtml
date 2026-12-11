@@ -1,0 +1,28 @@
+@model (IReadOnlyList<ConversationSummary> List, Guid? Active)
+@{ var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR"); }
+@if (Model.List.Count == 0)
+{
+    <p class="muted conv-empty">Nenhuma conversa ainda. Abra o fichário compartilhado de alguém e use “Mandar mensagem”.</p>
+}
+else
+{
+    <ul class="conversation-list" data-conversation-list>
+        @foreach (var c in Model.List)
+        {
+            var on = c.Id == Model.Active;
+            <li>
+                <a class="conversation @(c.Unread > 0 && !on ? "is-unread" : null) @(on ? "is-on" : null)" href="/mensagens/@c.Id" data-conversation="@c.Id" aria-current="@(on ? "page" : null)">
+                    <span class="avatar" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(c.OtherName)</span>
+                    <span class="conversation-body">
+                        <strong>@c.OtherName</strong>
+                        <span class="muted" data-preview>@(c.LastFromMe ? "Você: " : "")@c.Preview</span>
+                    </span>
+                    <span class="conversation-meta">
+                        <span class="tiny" data-time>@c.LastMessageAt.ToLocalTime().ToString("dd/MM HH:mm", brl)</span>
+                        @if (c.Unread > 0 && !on) { <span class="badge-count">@c.Unread</span> }
+                    </span>
+                </a>
+            </li>
+        }
+    </ul>
+}

@@ -44,7 +44,8 @@ public sealed partial class MensagensController(
             CurrentUserId = userId,
             OtherName = await users.GetPublicNameAsync(thread.Value.OtherUserId, cancellationToken) ?? "Conta excluída",
             OtherActive = other?.Active == true,
-            Messages = thread.Value.Messages
+            Messages = thread.Value.Messages,
+            Conversations = await messages.ListConversationsAsync(userId, cancellationToken)
         });
     }
 

@@ -169,6 +169,8 @@ public sealed class ConversationViewModel
     public required string OtherName { get; init; }
     public bool OtherActive { get; init; }
     public IReadOnlyList<ChatMessage> Messages { get; init; } = [];
+    /// <summary>Todas as conversas da pessoa, para a lista ao lado.</summary>
+    public IReadOnlyList<ConversationSummary> Conversations { get; init; } = [];
 }
 
 public sealed class ReportsViewModel
