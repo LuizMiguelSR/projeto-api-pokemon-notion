@@ -4,13 +4,16 @@
     (RatingSummary, string) rating = (Model.Rating, $"/b/{Model.Share!.Slug}/avaliar");
     ViewData["Title"] = $"{Model.Set.Name} de {Model.OwnerName}";
     var url = $"{Context.Request.Scheme}://{Context.Request.Host}/b/{Model.Share!.Slug}";
+    ViewData["SetLogo"] = Model.Set.LogoUrl;
+    ViewData["SetName"] = Model.Set.Name;
+    ViewData["SetTotal"] = (Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total).ToString();
 }
 <section class="wrap binder-head">
     <div class="binder-title">
         <span class="avatar avatar-lg" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(Model.OwnerName ?? "?")</span>
         <div>
             <p class="eyebrow">Fichário compartilhado</p>
-            <h1>@Model.Set.Name <span class="muted">de @Model.OwnerName</span></h1>
+            <h1>@if (Model.Set.LogoUrl is { } logo) { <span class="binder-logo-box"><img src="@logo" alt="@Model.Set.Name"></span> } else { @Model.Set.Name } <span class="muted">de @Model.OwnerName</span></h1>
         </div>
     </div>
     <div class="binder-stats">

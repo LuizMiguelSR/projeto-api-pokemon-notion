@@ -3,7 +3,8 @@
     ViewData["ViewerOwned"] = Model.ViewerOwned;
     var viewerHas = Model.ViewerOwned is { } vo ? Model.Slots.Count(s => vo.ContainsKey(s.Card.Id)) : 0;
 }
-<div class="binder" data-binder data-per-page="9" data-editable="@Model.EditMode">
+<div class="binder" data-binder data-per-page="9" data-editable="@Model.EditMode" data-zoom="@(Model.EditMode is null ? "true" : "false")"
+     data-set-logo="@(ViewData["SetLogo"] as string)" data-set-name="@(ViewData["SetName"] as string)" data-set-total="@(ViewData["SetTotal"] as string)">
     <div class="binder-toolbar">
         <div class="seg" role="group" aria-label="Filtrar cartas">
             <button type="button" class="is-on" data-filter="all">Todas</button>
@@ -70,6 +71,7 @@
             <p class="form-error" data-qty-error hidden></p>
             <div class="dialog-actions">
                 <a class="btn btn-ghost" data-qty-detail href="#">Ver preço</a>
+                <button type="button" class="btn btn-ghost" data-zoom-current>Ampliar</button>
                 <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
                 <button type="submit" class="btn btn-primary">Salvar</button>
             </div>

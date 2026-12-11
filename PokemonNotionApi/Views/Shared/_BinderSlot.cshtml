@@ -10,7 +10,10 @@
     data-name="@Model.Card.Name.ToLowerInvariant()"
     data-card-id="@Model.Card.Id"
     data-card-name="@Model.Card.Name"
-    data-normal="@(o?.Normal ?? 0)" data-foil="@(o?.Foil ?? 0)" data-reverse="@(o?.ReverseFoil ?? 0)">
+    data-normal="@(o?.Normal ?? 0)" data-foil="@(o?.Foil ?? 0)" data-reverse="@(o?.ReverseFoil ?? 0)"
+    data-number="@Model.Card.Number" data-rarity="@Model.Card.Rarity" data-img-large="@(Model.Card.ImageUrlLarge ?? Model.Card.ImageUrl)"
+    data-price-n="@Model.Card.PriceNormal?.ToString("C", brl)" data-price-f="@Model.Card.PriceFoil?.ToString("C", brl)" data-price-r="@Model.Card.PriceReverse?.ToString("C", brl)"
+    data-viewer-qty="@viewerQty">
     @if (Model.Card.ImageUrl is { } img)
     {
         <img src="@img" alt="@Model.Card.Name" loading="lazy" decoding="async" width="245" height="342">
