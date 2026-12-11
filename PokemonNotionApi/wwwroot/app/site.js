@@ -237,6 +237,11 @@
         card.querySelector('[data-count="Reverse"]').textContent = String(result.reverse);
         total.textContent = "×" + result.quantity;
         total.hidden = result.quantity === 0;
+        // Carta sem preço: o servidor já pediu à Liga; o valor chega pelo aviso "price" em tempo real.
+        if (card.dataset.hasPrice !== "true" && result.quantity > 0) {
+          card.querySelector("[data-add-price]").textContent = "Buscando o preço na Liga…";
+          card.querySelector("[data-add-price]").classList.add("is-loading");
+        }
         card.classList.add("is-added");
         setTimeout(() => card.classList.remove("is-added"), 700);
       } catch (err) {
@@ -650,6 +655,16 @@
     let priceTimer = 0;
     connection.on("price", (p) => {
       if (!p || !CARD_ID.test(p.cardId)) return;
+      // Na busca de cartas, mostra o preço que acabou de chegar no próprio resultado.
+      const addCard = document.querySelector(`[data-add-card="${p.cardId}"]`);
+      if (addCard) {
+        const parts = [["Normal", p.normal], ["Foil", p.foil], ["Reverse", p.reverse]]
+          .filter(([, v]) => typeof v === "number").map(([k, v]) => `${k} ${brl.format(v)}`);
+        const el = addCard.querySelector("[data-add-price]");
+        el.textContent = parts.length ? parts.join(" · ") : "Sem preço na Liga";
+        el.classList.remove("is-loading");
+        addCard.dataset.hasPrice = "true";
+      }
       priceBatch.push(p);
       clearTimeout(priceTimer);
       priceTimer = setTimeout(() => {

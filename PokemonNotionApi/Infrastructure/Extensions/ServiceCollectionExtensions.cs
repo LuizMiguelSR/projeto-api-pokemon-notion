@@ -75,6 +75,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PriceUpdateService>();
         services.AddScoped<ObsidianCardImportService>();
         services.AddHostedService<AutomaticSyncService>();
+        services.AddSingleton<NewCardSignal>();
         services.AddHostedService<NewCardPriceService>();
         return services;
     }

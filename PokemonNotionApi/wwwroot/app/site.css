@@ -1492,3 +1492,6 @@ html[data-theme="inverno"] .season-peek b:nth-child(2) { display: block; backgro
 .zoom-card.is-missing img { filter: grayscale(1) brightness(.7); }
 .zoom-card.is-missing::before, .zoom-card.is-missing::after { opacity: 0; }
 .zoom-mine.is-none { background: var(--panel-2); color: var(--muted); }
+.add-price { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--ok); }
+.add-price.is-loading { color: var(--muted); font-weight: 600; animation: price-wait 1.2s ease-in-out infinite; }
+@keyframes price-wait { 50% { opacity: .45; } }

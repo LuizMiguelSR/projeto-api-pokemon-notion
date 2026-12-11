@@ -14,7 +14,7 @@ namespace PokemonNotionApi.Controllers.Api;
 [Route("api/me")]
 [Authorize(Policy = ServiceCollectionExtensions.MemberPolicy)]
 [EnableRateLimiting(ServiceCollectionExtensions.MutationsRateLimit)]
-public sealed class MeController(ICatalogRepository catalog, ICustomBinderRepository customBinders, TcgDexImportService tcgDex) : ControllerBase
+public sealed class MeController(ICatalogRepository catalog, ICustomBinderRepository customBinders, TcgDexImportService tcgDex, NewCardSignal newCards) : ControllerBase
 {
     public sealed record QuantityRequest([Range(0, 99)] int Normal, [Range(0, 99)] int Foil, [Range(0, 99)] int Reverse);
     public sealed record ShareRequest(bool IsPublic);
@@ -26,6 +26,7 @@ public sealed class MeController(ICatalogRepository catalog, ICustomBinderReposi
         if (!CartasController.CardIdPattern().IsMatch(cardId)) return NotFound();
         var ok = await catalog.SetQuantitiesAsync(User.GetUserId()!.Value, cardId,
             body.Normal, body.Foil, body.Reverse, cancellationToken);
+        if (ok && body.Normal + body.Foil + body.Reverse > 0) newCards.Poke();
         return ok
             ? Ok(new { cardId, body.Normal, body.Foil, body.Reverse, quantity = body.Normal + body.Foil + body.Reverse })
             : NotFound(new { error = "card_not_found" });
@@ -51,6 +52,8 @@ public sealed class MeController(ICatalogRepository catalog, ICustomBinderReposi
         }
 
         var owned = await catalog.AdjustQuantityAsync(User.GetUserId()!.Value, cardId, body.Variant, body.Delta, cancellationToken);
+        // Carta que nunca teve preço consultado: pede o preço da Liga já (o serviço ignora as que já têm).
+        if (owned is { Quantity: > 0 } && owned.Card.PriceUpdatedAt is null) newCards.Poke();
         return owned is null
             ? NotFound(new { error = "card_not_found" })
             : Ok(new { cardId, owned.Normal, owned.Foil, reverse = owned.ReverseFoil, quantity = owned.Quantity });

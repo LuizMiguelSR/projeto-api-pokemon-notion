@@ -152,6 +152,29 @@ public sealed class CatalogRepository(Database db) : ICatalogRepository
         return await reader.ReadAsync(cancellationToken) ? ReadCard(reader) : null;
     }
 
+    /// <summary>Várias cartas de uma vez (as que existem no catálogo), por id.</summary>
+    public async Task<IReadOnlyDictionary<string, Card>> GetCardsAsync(IReadOnlyCollection<string> cardIds, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<string, Card>();
+        if (cardIds.Count == 0) return result;
+        await using var connection = await db.OpenAsync(cancellationToken);
+        await using var command = new MySqlCommand { Connection = connection };
+        var names = new List<string>();
+        foreach (var (id, i) in cardIds.Take(200).Select((id, i) => (id, i)))
+        {
+            names.Add("@id" + i);
+            command.Parameters.AddWithValue("@id" + i, id);
+        }
+        command.CommandText = $"SELECT {CardColumns} FROM cards c WHERE c.id IN ({string.Join(",", names)});";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var card = ReadCard(reader);
+            result[card.Id] = card;
+        }
+        return result;
+    }
+
     /// <summary>Soma (ou subtrai) uma unidade de uma versão. Quantidade fica entre 0 e 99.</summary>
     public async Task<OwnedCard?> AdjustQuantityAsync(
         Guid userId, string cardId, CardVariant variant, int delta, CancellationToken cancellationToken)

@@ -12,6 +12,7 @@ public interface ICatalogRepository
     Task<IReadOnlyList<BinderSlot>> GetBinderAsync(string setId, Guid? userId, CancellationToken cancellationToken);
     Task<IReadOnlyList<OwnedCard>> GetOwnedCardsAsync(Guid userId, CancellationToken cancellationToken);
     Task<Card?> GetCardAsync(string cardId, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, Card>> GetCardsAsync(IReadOnlyCollection<string> cardIds, CancellationToken cancellationToken);
     Task<OwnedCard?> AdjustQuantityAsync(Guid userId, string cardId, CardVariant variant, int delta, CancellationToken cancellationToken);
     Task<bool> SetQuantitiesAsync(Guid userId, string cardId, int normal, int foil, int reverse, CancellationToken cancellationToken);
 

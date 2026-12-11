@@ -76,7 +76,8 @@ public sealed record PriceChart(int Width, int Height, string NormalPoints, stri
 /// <summary>x/y no sistema do viewBox; n/f/r em reais (null = sem preço naquela captura).</summary>
 public sealed record ChartPoint(double X, double? YN, double? YF, double? YR, DateTimeOffset At, decimal? N, decimal? F, decimal? R);
 
-public sealed record AddCardResult(TcgDexSearchResult Card, OwnedCard? Owned);
+/// <param name="Known">A carta como está no catálogo do app (com preço), se já estiver.</param>
+public sealed record AddCardResult(TcgDexSearchResult Card, OwnedCard? Owned, Card? Known = null);
 
 public sealed class AddCardsViewModel
 {

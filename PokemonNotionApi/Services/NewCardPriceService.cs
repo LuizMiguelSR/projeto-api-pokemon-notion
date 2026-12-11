@@ -4,12 +4,14 @@ using PokemonNotionApi.Options;
 namespace PokemonNotionApi.Services;
 
 /// <summary>
-/// Carta nova não espera o ciclo diário: a cada poucos minutos consulta na Liga as cartas que alguém tem
-/// e que nunca foram consultadas (vindas da busca, da importação do Obsidian ou do fichário).
+/// Carta nova não espera o ciclo diário: consulta na Liga as cartas que alguém tem e que nunca foram
+/// consultadas. Roda na hora quando alguém adiciona uma carta (<see cref="NewCardSignal"/>) e, de reserva,
+/// a cada poucos minutos (importação do Obsidian, fichários etc.).
 /// Depois disso elas seguem no ciclo de uma vez por dia do <see cref="AutomaticSyncService"/>.
 /// </summary>
 public sealed class NewCardPriceService(
     IServiceScopeFactory scopeFactory,
+    NewCardSignal signal,
     IOptions<AutomaticSyncOptions> options,
     ILogger<NewCardPriceService> logger) : BackgroundService
 {
@@ -24,11 +26,14 @@ public sealed class NewCardPriceService(
             return;
         }
 
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(settings.NewCardsIntervalMinutes));
+        var interval = TimeSpan.FromMinutes(settings.NewCardsIntervalMinutes);
         try
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            while (!stoppingToken.IsCancellationRequested)
             {
+                // Acordado por uma carta adicionada: espera um pouco para juntar os cliques seguidos (+Normal, +Foil…).
+                if (await signal.WaitAsync(interval, stoppingToken))
+                    await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
                 try
                 {
                     using var scope = scopeFactory.CreateScope();

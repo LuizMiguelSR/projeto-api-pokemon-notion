@@ -51,7 +51,8 @@ public sealed partial class CartasController(
             var results = await tcgDex.SearchAsync(q, cancellationToken);
             var owned = (await catalog.GetOwnedCardsAsync(User.GetUserId()!.Value, cancellationToken))
                 .ToDictionary(o => o.Card.Id);
-            model.Results = results.Select(r => new AddCardResult(r, owned.GetValueOrDefault(r.Id))).ToList();
+            var known = await catalog.GetCardsAsync(results.Select(r => r.Id).ToList(), cancellationToken);
+            model.Results = results.Select(r => new AddCardResult(r, owned.GetValueOrDefault(r.Id), known.GetValueOrDefault(r.Id))).ToList();
             await ImportMissingSetsAsync(results, cancellationToken);
         }
         catch (HttpRequestException)

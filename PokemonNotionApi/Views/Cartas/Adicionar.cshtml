@@ -1,6 +1,16 @@
 @model AddCardsViewModel
 @{
     ViewData["Title"] = "Adicionar cartas";
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    string? PriceText(Card? c)
+    {
+        if (c is null || c.PriceUpdatedAt is null) return null;
+        var parts = new List<string>();
+        if (c.PriceNormal is { } n) parts.Add("Normal " + n.ToString("C", brl));
+        if (c.PriceFoil is { } f) parts.Add("Foil " + f.ToString("C", brl));
+        if (c.PriceReverse is { } r) parts.Add("Reverse " + r.ToString("C", brl));
+        return parts.Count > 0 ? string.Join(" · ", parts) : "Sem preço na Liga";
+    }
 }
 <section class="wrap page-head">
     <p class="eyebrow">Adicionar cartas</p>
@@ -30,7 +40,8 @@
             @foreach (var r in Model.Results)
             {
                 var o = r.Owned;
-                <li class="add-card" data-add-card="@r.Card.Id">
+                var priceText = PriceText(o?.Card ?? r.Known);
+                <li class="add-card" data-add-card="@r.Card.Id" data-has-price="@(priceText is null ? "false" : "true")">
                     <div class="add-art">
                         @if (r.Card.ImageUrl is { } img)
                         {
@@ -45,6 +56,7 @@
                     <div class="add-info">
                         <strong>@r.Card.Name</strong>
                         <span class="muted">@r.Card.SetName · #@r.Card.Number</span>
+                        <span class="add-price" data-add-price aria-live="polite">@(priceText ?? (r.Known is null ? "Carta nova no app: o preço vem quando você adicionar" : "Preço ainda não consultado"))</span>
                     </div>
                     <div class="add-actions" role="group" aria-label="Adicionar @r.Card.Name">
                         <button type="button" class="chip" data-variant="Normal">+ Normal <b data-count="Normal">@(o?.Normal ?? 0)</b></button>
