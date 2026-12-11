@@ -14,7 +14,7 @@ using PokemonNotionApi.Options;
 namespace PokemonNotionApi.Services;
 
 /// <summary>Importa coleções e cartas da API pública TCGdex (nomes em português quando houver).</summary>
-public sealed record TcgDexSet(string Id, string Name);
+public sealed record TcgDexSet(string Id, string Name, int? Official = null, int? Total = null);
 public sealed record TcgDexSearchResult(string Id, string SetId, string Number, string Name, string? ImageUrl, string SetName);
 
 public sealed partial class TcgDexImportService(
@@ -35,13 +35,17 @@ public sealed partial class TcgDexImportService(
     [GeneratedRegex(@"^(\D*)(\d+)")]
     private static partial Regex NumberPattern();
 
+    // "Mew ex (152/128)", "Mew ex 152/128", "Mew ex #152", "152/128": nome, número e total impresso na carta.
+    [GeneratedRegex(@"^(?<name>.*?)(?:^|[\s(#]+)(?<num>[A-Za-z]{0,4}\d{1,4})(?:\s*/\s*(?<total>\d{1,4}))?\)?$")]
+    private static partial Regex NumberedQueryPattern();
+
     /// <summary>Todas as coleções da TCGdex (id e nome no idioma preferido), em cache por 12 horas.</summary>
     public async Task<IReadOnlyList<TcgDexSet>> GetSetsAsync(CancellationToken cancellationToken) =>
         await cache.GetOrCreateAsync("tcgdex:sets", async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12);
             var list = await GetAsync<List<ApiSetBrief>>($"{options.Value.Language}/sets", cancellationToken) ?? [];
-            return (IReadOnlyList<TcgDexSet>)list.Select(s => new TcgDexSet(s.Id, s.Name)).ToList();
+            return (IReadOnlyList<TcgDexSet>)list.Select(s => new TcgDexSet(s.Id, s.Name, s.CardCount?.Official, s.CardCount?.Total)).ToList();
         }) ?? [];
 
     /// <summary>Procura o id da coleção pelo nome (ignora maiúsculas e acentos).</summary>
@@ -51,20 +55,62 @@ public sealed partial class TcgDexImportService(
         return (await GetSetsAsync(cancellationToken)).FirstOrDefault(s => Normalize(s.Name) == key)?.Id;
     }
 
-    /// <summary>Busca cartas pelo nome em todas as coleções.</summary>
+    /// <summary>
+    /// Busca cartas em todas as coleções da TCGdex pelo nome, aceitando também o número da carta
+    /// ("Mew ex (152/128)", "Mew ex 152", "152/128"). Sem resultado em português, tenta o idioma reserva.
+    /// </summary>
     public async Task<IReadOnlyList<TcgDexSearchResult>> SearchAsync(string query, CancellationToken cancellationToken)
     {
         query = query.Trim();
         if (query.Length is < 2 or > 60) return [];
-        var sets = (await GetSetsAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Name);
-        var cards = await GetAsync<List<ApiCardBrief>>(
-            $"{options.Value.Language}/cards?name={Uri.EscapeDataString(query)}&pagination:itemsPerPage=60", cancellationToken) ?? [];
-        return cards
-            .Select(c => (Card: c, SetId: SetIdOf(c.Id, c.LocalId)))
-            .Where(x => x.SetId is not null && SetIdPattern().IsMatch(x.SetId))
-            .Select(x => new TcgDexSearchResult(x.Card.Id, x.SetId!, x.Card.LocalId, x.Card.Name,
-                Image(x.Card.Image, "/low.webp"), sets.GetValueOrDefault(x.SetId!, x.SetId!)))
-            .ToList();
+        var (name, number, total) = ParseQuery(query);
+        var sets = (await GetSetsAsync(cancellationToken)).ToDictionary(s => s.Id);
+        var found = await SearchOnceAsync(name, number, total, sets, cancellationToken);
+        // "Pikachu 25" pode ser o nome de verdade: sem resultado pelo número, tenta o texto todo como nome.
+        if (found.Count == 0 && number is not null && query.Length >= 2)
+            found = await SearchOnceAsync(query, null, null, sets, cancellationToken);
+        return found;
+    }
+
+    private async Task<IReadOnlyList<TcgDexSearchResult>> SearchOnceAsync(
+        string name, string? number, int? total, Dictionary<string, TcgDexSet> sets, CancellationToken cancellationToken)
+    {
+
+        foreach (var language in new[] { options.Value.Language, options.Value.FallbackLanguage }.Distinct())
+        {
+            var filter = name.Length >= 2 ? $"name={Uri.EscapeDataString(name)}" : $"localId={Uri.EscapeDataString(number!)}";
+            var cards = await GetAsync<List<ApiCardBrief>>(
+                $"{language}/cards?{filter}&pagination:itemsPerPage={(number is null ? 60 : 250)}", cancellationToken) ?? [];
+            var found = cards
+                .Select(c => (Card: c, SetId: SetIdOf(c.Id, c.LocalId)))
+                .Where(x => x.SetId is not null && SetIdPattern().IsMatch(x.SetId))
+                .Where(x => number is null || SameNumber(x.Card.LocalId, number))
+                .Where(x => total is null || !sets.TryGetValue(x.SetId!, out var s) || s.Official == total || s.Total == total)
+                .Take(60)
+                .Select(x => new TcgDexSearchResult(x.Card.Id, x.SetId!, x.Card.LocalId, x.Card.Name,
+                    Image(x.Card.Image, "/low.webp"), sets.TryGetValue(x.SetId!, out var s) ? s.Name : x.SetId!))
+                .ToList();
+            if (found.Count > 0) return found;
+        }
+        return [];
+    }
+
+    /// <summary>Separa nome, número e total ("Mew ex (152/128)" → "Mew ex", "152", 128).</summary>
+    internal static (string Name, string? Number, int? Total) ParseQuery(string query)
+    {
+        var m = NumberedQueryPattern().Match(query.Trim());
+        // Sem barra, só trata como número se vier depois de um nome ("Mew ex 152") ou com "#".
+        if (!m.Success || (!m.Groups["total"].Success && !query.Contains('#') && m.Groups["name"].Value.Trim().Length < 2))
+            return (query.Trim(), null, null);
+        int? total = m.Groups["total"].Success ? int.Parse(m.Groups["total"].Value, CultureInfo.InvariantCulture) : null;
+        return (m.Groups["name"].Value.Trim().TrimEnd('(', '#', '-').Trim(), m.Groups["num"].Value, total);
+    }
+
+    private static bool SameNumber(string localId, string number)
+    {
+        if (string.Equals(localId, number, StringComparison.OrdinalIgnoreCase)) return true;
+        return int.TryParse(localId, NumberStyles.None, CultureInfo.InvariantCulture, out var a)
+            && int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var b) && a == b;
     }
 
     /// <summary>Garante que a carta (e a coleção inteira dela) está no catálogo local.</summary>
@@ -215,7 +261,8 @@ public sealed partial class TcgDexImportService(
         [property: JsonPropertyName("cards")] List<ApiCardBrief> Cards);
     private sealed record ApiSetBrief(
         [property: JsonPropertyName("id")] string Id,
-        [property: JsonPropertyName("name")] string Name);
+        [property: JsonPropertyName("name")] string Name,
+        [property: JsonPropertyName("cardCount")] ApiCount? CardCount);
     private sealed record ApiSetRef([property: JsonPropertyName("id")] string? Id);
     private sealed record ApiCard(
         [property: JsonPropertyName("set")] ApiSetRef? Set,

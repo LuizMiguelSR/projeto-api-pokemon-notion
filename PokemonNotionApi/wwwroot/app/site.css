@@ -1482,3 +1482,8 @@ html[data-theme="inverno"] .season-peek b:nth-child(2) { display: block; backgro
 .pocket.missing .pocket-num::after { color: #a3a6d6; font-size: 11px; }
 .binder[data-editable="quantities"] .pocket.missing:hover img, .binder[data-editable="custom"] .pocket.missing:hover img { filter: grayscale(.3) brightness(.85); opacity: .95; }
 .binder[data-editable="quantities"] .pocket.missing:hover::before { content: none; }
+/* Carta que você ainda não tem, ampliada: cinza até somar uma cópia */
+.zoom-card img { transition: filter .35s ease; }
+.zoom-card.is-missing img { filter: grayscale(1) brightness(.7); }
+.zoom-card.is-missing::before, .zoom-card.is-missing::after { opacity: 0; }
+.zoom-mine.is-none { background: var(--panel-2); color: var(--muted); }

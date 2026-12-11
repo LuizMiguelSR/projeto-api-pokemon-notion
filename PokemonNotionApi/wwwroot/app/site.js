@@ -133,7 +133,7 @@
     binder.editLabel = "Editar quantidades";
     binder.addEventListener("click", (e) => {
       const pocket = e.target.closest(".pocket");
-      if (pocket && !(pocket.classList.contains("owned") && pocket.dataset.imgLarge)) openQty(pocket);
+      if (pocket && !pocket.dataset.imgLarge) openQty(pocket);
     });
     dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
 
@@ -760,10 +760,12 @@
         el.minus.disabled = saving || q[qtyKeys[key]] === 0;
         el.plus.disabled = saving || q[qtyKeys[key]] >= 99;
       }
+      card.classList.toggle("is-missing", !!q && q.normal + q.foil + q.reverse === 0);
       if (q) {
         const total = q.normal + q.foil + q.reverse;
         mine.hidden = false;
         mine.textContent = total > 0 ? `Você tem ×${total}` : "Você ainda não tem esta carta";
+        mine.classList.toggle("is-none", total === 0);
       }
     }
     for (const [key, el] of Object.entries(steps)) {
@@ -826,6 +828,7 @@
       priceCells.r.textContent = d.r || "sem preço";
       mine.hidden = !d.mine;
       mine.textContent = d.mine || "";
+      mine.classList.remove("is-none");
       stepError.hidden = true;
       paintSteps(d);
       open.hidden = !d.href;
@@ -902,7 +905,9 @@
     };
   }
   document.querySelectorAll("[data-binder]").forEach((binder) => {
-    const pockets = () => Array.from(binder.querySelectorAll(".pocket.owned")).filter((p) => p.dataset.imgLarge);
+    // No seu fichário de coleção, as que faltam também abrem ampliadas (para somar cópias ali).
+    const sel = () => (binder.dataset.editable === "quantities" ? ".pocket" : ".pocket.owned");
+    const pockets = () => Array.from(binder.querySelectorAll(sel())).filter((p) => p.dataset.imgLarge);
     if (binder.dataset.zoom === "true") {
       const prepare = () => pockets().forEach((p) => {
         p.tabIndex = 0;
@@ -916,11 +921,11 @@
         if (i >= 0) zoom.openAt(items.map((p) => pocketData(p, binder)), i, pocket);
       };
       binder.addEventListener("click", (e) => {
-        const pocket = e.target.closest(".pocket.owned");
+        const pocket = e.target.closest(sel());
         if (pocket && pocket.dataset.imgLarge) openPocket(pocket);
       });
       binder.addEventListener("keydown", (e) => {
-        const pocket = e.target.closest?.(".pocket.owned");
+        const pocket = e.target.closest?.(sel());
         if (pocket && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPocket(pocket); }
       });
     }

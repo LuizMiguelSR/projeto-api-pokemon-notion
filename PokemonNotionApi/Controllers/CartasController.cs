@@ -10,7 +10,9 @@ using PokemonNotionApi.ViewModels;
 namespace PokemonNotionApi.Controllers;
 
 [Authorize(Policy = ServiceCollectionExtensions.MemberPolicy)]
-public sealed partial class CartasController(ICatalogRepository catalog, ICustomBinderRepository customBinders, TcgDexImportService tcgDex) : Controller
+public sealed partial class CartasController(
+    ICatalogRepository catalog, ICustomBinderRepository customBinders, TcgDexImportService tcgDex,
+    IServiceScopeFactory scopes, ILogger<CartasController> logger) : Controller
 {
     [GeneratedRegex(@"^[A-Za-z0-9.\-]{1,48}$")]
     public static partial Regex CardIdPattern();
@@ -50,12 +52,44 @@ public sealed partial class CartasController(ICatalogRepository catalog, ICustom
             var owned = (await catalog.GetOwnedCardsAsync(User.GetUserId()!.Value, cancellationToken))
                 .ToDictionary(o => o.Card.Id);
             model.Results = results.Select(r => new AddCardResult(r, owned.GetValueOrDefault(r.Id))).ToList();
+            await ImportMissingSetsAsync(results, cancellationToken);
         }
         catch (HttpRequestException)
         {
             model.Error = "A busca de cartas está fora do ar agora. Tente de novo em instantes.";
         }
         return View(model);
+    }
+
+    /// <summary>
+    /// Coleções das cartas encontradas que ainda não estão no app entram no catálogo em segundo plano
+    /// (até 3 por busca), para aparecerem em Coleções sem esperar alguém adicionar uma carta.
+    /// </summary>
+    private async Task ImportMissingSetsAsync(IReadOnlyList<TcgDexSearchResult> results, CancellationToken cancellationToken)
+    {
+        var missing = new List<string>();
+        foreach (var setId in results.Select(r => r.SetId).Distinct())
+        {
+            if (missing.Count == 3) break;
+            if (await catalog.GetSetAsync(setId, cancellationToken) is null) missing.Add(setId);
+        }
+        if (missing.Count == 0) return;
+        _ = Task.Run(async () =>
+        {
+            foreach (var setId in missing)
+            {
+                try
+                {
+                    using var scope = scopes.CreateScope();
+                    await scope.ServiceProvider.GetRequiredService<TcgDexImportService>().EnsureSetAsync(setId, CancellationToken.None);
+                    logger.LogInformation("Coleção {SetId} importada a partir de uma busca.", setId);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning("Não deu para importar a coleção {SetId}: {Message}", setId, ex.Message);
+                }
+            }
+        });
     }
 
     [HttpGet("cartas/{cardId}")]
