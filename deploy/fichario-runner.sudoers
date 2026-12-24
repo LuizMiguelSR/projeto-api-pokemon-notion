@@ -1,0 +1,2 @@
+# O runner só pode publicar uma versão do Fichário. O próprio script valida o SHA.
+fichario-runner ALL=(root) NOPASSWD: /usr/local/sbin/fichario-deploy
