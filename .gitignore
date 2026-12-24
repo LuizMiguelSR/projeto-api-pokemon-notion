@@ -61,3 +61,10 @@ obj/
 
 # Configuração local do scripts/dev.sh
 .env.local
+
+# Python
+__pycache__/
+
+# Preferências pessoais do Claude Code
+.claude/settings.local.json
+CLAUDE.local.md

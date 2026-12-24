@@ -153,12 +153,17 @@ public static class ServiceCollectionExtensions
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c =>
                 RateLimitPartition.GetSlidingWindowLimiter(Ip(c), _ => new SlidingWindowRateLimiterOptions
                 {
-                    PermitLimit = globalPermit, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
+                    PermitLimit = globalPermit,
+                    Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6,
+                    QueueLimit = 0
                 }));
             options.AddPolicy(PublicRateLimit, c => RateLimitPartition.GetFixedWindowLimiter(Ip(c),
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = publicPermit, Window = TimeSpan.FromSeconds(publicWindow), QueueLimit = 0
+                    PermitLimit = publicPermit,
+                    Window = TimeSpan.FromSeconds(publicWindow),
+                    QueueLimit = 0
                 }));
             options.AddPolicy(AuthRateLimit, c => RateLimitPartition.GetFixedWindowLimiter(Ip(c),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -166,7 +171,10 @@ public static class ServiceCollectionExtensions
                 c.User.GetUserId()?.ToString() ?? Ip(c),
                 _ => new SlidingWindowRateLimiterOptions
                 {
-                    PermitLimit = 120, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
+                    PermitLimit = 120,
+                    Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6,
+                    QueueLimit = 0
                 }));
 
             // Busca consulta a TCGdex: limite próprio por usuário.

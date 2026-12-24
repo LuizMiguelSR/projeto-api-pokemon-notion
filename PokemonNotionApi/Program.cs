@@ -1,4 +1,4 @@
-﻿using PokemonNotionApi.Data;
+using PokemonNotionApi.Data;
 using PokemonNotionApi.Infrastructure.Extensions;
 using PokemonNotionApi.Infrastructure.Security;
 
