@@ -7,13 +7,15 @@ cd "$(dirname "$0")/.."
 cmp .claude/settings.json PokemonNotionApi/.claude/settings.json
 
 filtro=()
-[[ ${1:-} == --rapido ]] && filtro=(--filter "Category!=Integracao")
+[[ ${1:-} == --rapido ]] && filtro=(--filter-not-trait "Category=Integracao")
 
-if [[ -f PokemonNotionApi.Tests/PokemonNotionApi.Tests.csproj ]]; then
-  dotnet test PokemonNotionApi.Tests --nologo -v quiet "${filtro[@]}"
-else
-  dotnet build PokemonNotionApi --nologo -v quiet
+# Os testes completos sobem um MySQL. Sem Docker, usa o Podman do usuário.
+podman_socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
+if (( ! ${#filtro[@]} )) && [[ -z ${DOCKER_HOST:-} ]] && ! docker info >/dev/null 2>&1 && command -v podman >/dev/null 2>&1; then
+  [[ -S $podman_socket ]] || systemctl --user start podman.socket
+  export DOCKER_HOST="unix://$podman_socket" TESTCONTAINERS_RYUK_DISABLED=true
 fi
+dotnet test --project PokemonNotionApi.Tests --no-progress "${filtro[@]}"
 
 # O uv monta um ambiente à parte com as dependências do scraper, sem instalar nada no sistema.
 testes=(python -m unittest discover -s PokemonNotionApi/Scraping/tests)

@@ -13,6 +13,24 @@ public sealed class UserRepository(Database db, UserDataProtector protector) : I
     public async Task<SignInResult> SignInFromGoogleAsync(
         string googleSubject, string email, string name, bool isAdmin, string? inviteCode, CancellationToken cancellationToken)
     {
+        // Dois logins com o mesmo convite podem travar um ao outro; o MySQL desfaz um deles e pede para repetir.
+        const int maxAttempts = 4;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await TrySignInAsync(googleSubject, email, name, isAdmin, inviteCode, cancellationToken);
+            }
+            catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.LockDeadlock && attempt < maxAttempts)
+            {
+                await Task.Delay(Random.Shared.Next(20, 80) * attempt, cancellationToken);
+            }
+        }
+    }
+
+    private async Task<SignInResult> TrySignInAsync(
+        string googleSubject, string email, string name, bool isAdmin, string? inviteCode, CancellationToken cancellationToken)
+    {
         var subHash = protector.BlindIndex("google-sub", googleSubject);
         var emailHash = protector.BlindIndex("email", email);
         name = Truncate(string.IsNullOrWhiteSpace(name) ? email.Split('@')[0] : name.Trim(), 120);
