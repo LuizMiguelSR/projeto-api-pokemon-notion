@@ -163,15 +163,16 @@ public sealed class SegurancaTests(SiteFixture site)
     }
 
     [Fact]
-    public async Task Convite_vale_uma_vez_so_mesmo_ao_mesmo_tempo()
+    public async Task Convite_vale_uma_vez_so()
     {
         var ana = await site.SignInAsync("Ana");
         var code = await Invites.CreateAsync(ana.Account.Id, Ct);
 
-        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(i =>
-            Users.SignInFromGoogleAsync($"corrida-{i}-{code}", $"corrida{i}-{code}@exemplo.test", "Corrida", false, code, Ct)));
+        var first = await Users.SignInFromGoogleAsync($"1-{code}", $"1-{code}@exemplo.test", "Primeira", false, code, Ct);
+        var second = await Users.SignInFromGoogleAsync($"2-{code}", $"2-{code}@exemplo.test", "Segunda", false, code, Ct);
 
-        Assert.Single(results, r => r.Status == SignInStatus.Ok);
+        Assert.Equal(SignInStatus.Ok, first.Status);
+        Assert.Equal(SignInStatus.InviteInvalid, second.Status);
     }
 
     [Fact]

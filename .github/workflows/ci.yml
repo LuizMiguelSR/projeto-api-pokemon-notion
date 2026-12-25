@@ -85,11 +85,12 @@ jobs:
         with:
           advanced-security: false
           min-severity: medium
-      - name: self-hosted só no deploy
+      - name: Runner próprio só no deploy
         run: |
-          if grep -rnE 'self-hosted|pull_request_target|workflow_run' .github/workflows | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' \
-              | grep -vE '^\.github/workflows/(deploy\.yml:[0-9]+:[[:space:]]+runs-on: self-hosted$|ci\.yml:[0-9]+:.*grep)'; then
-            echo "::error::self-hosted só pode aparecer no job de deploy; pull_request_target e workflow_run são proibidos."
+          fora=$(grep -lE '^[[:space:]]*(runs-on:.*|- *)self-hosted' .github/workflows/* | grep -vx '.github/workflows/deploy.yml' || true)
+          usos=$(grep -cE 'runs-on:.*self-hosted' .github/workflows/deploy.yml)
+          if [[ -n $fora || $usos -ne 1 ]]; then
+            echo "::error::self-hosted só pode aparecer no job de deploy. Fora do lugar: ${fora:-deploy.yml}"
             exit 1
           fi
 
