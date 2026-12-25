@@ -9,7 +9,7 @@ cmp .claude/settings.json PokemonNotionApi/.claude/settings.json
 filtro=()
 [[ ${1:-} == --rapido ]] && filtro=(--filter "Category!=Integracao")
 
-if [[ -d PokemonNotionApi.Tests ]]; then
+if [[ -f PokemonNotionApi.Tests/PokemonNotionApi.Tests.csproj ]]; then
   dotnet test PokemonNotionApi.Tests --nologo -v quiet "${filtro[@]}"
 else
   dotnet build PokemonNotionApi --nologo -v quiet
