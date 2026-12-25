@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- ASP0026: [AllowAnonymous] anulando um [Authorize]. Já deixou rota aberta aqui. -->
+    <WarningsAsErrors>$(WarningsAsErrors);ASP0026</WarningsAsErrors>
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
   </PropertyGroup>
 
