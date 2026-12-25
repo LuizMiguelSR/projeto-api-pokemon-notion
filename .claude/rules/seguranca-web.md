@@ -13,7 +13,7 @@ paths:
 
 - **Acesso:** toda rota tem `[Authorize(Policy = ...)]` ou `[AllowAnonymous]` explícito.
 - **Dono do dado:** use `User.GetUserId()` e filtre no SQL. Nunca aceite id de usuário vindo do cliente. Dado de outra pessoa responde 404, não 403.
-- **Mudança de dados:** só por POST, com antiforgery. Nunca use `[IgnoreAntiforgeryToken]`. Em `fetch`, mande o header `RequestVerificationToken`.
+- **Mudança de dados:** só por POST, com antiforgery. Nunca use `[IgnoreAntiforgeryToken]` (só a página de erro tem). Em `fetch`, mande o header `RequestVerificationToken`.
 - **Rate limit:** `Auth` para login e convite, `Mutations` para gravação, `Search` para busca externa, `Public` para página aberta.
 - **Entrada:** valide formato e tamanho antes de usar. Redirecionamento só com `UrlSafety.IsLocalUrl`.
 - **Saída:** deixe o Razor codificar. Proibidos `Html.Raw` com dado, `innerHTML`, script e estilo inline.
