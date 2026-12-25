@@ -176,6 +176,63 @@ public sealed class SegurancaTests(SiteFixture site)
     }
 
     [Fact]
+    public async Task Convite_vale_uma_vez_so_mesmo_ao_mesmo_tempo()
+    {
+        var ana = await site.SignInAsync("Ana");
+        var code = await Invites.CreateAsync(ana.Account.Id, Ct);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 4).Select(i =>
+            Users.SignInFromGoogleAsync($"corrida-{i}-{code}", $"corrida{i}-{code}@exemplo.test", "Corrida", false, code, Ct)));
+
+        Assert.Single(results, r => r.Status == SignInStatus.Ok);
+    }
+
+    [Fact]
+    public async Task Limite_de_gravacao_e_por_usuario_e_nao_por_ip()
+    {
+        const string sameHouse = "198.51.100.7";
+        var ana = await site.SignInAsync("Ana", ip: sameHouse);
+        var bia = await site.SignInAsync("Bia", ip: sameHouse);
+
+        // Sem token a gravação é recusada (400), mas conta no limite, que vem antes.
+        var last = HttpStatusCode.OK;
+        for (var i = 0; i < 121; i++)
+            last = (await ana.Client.PostAsync("/ficharios", null, Ct)).StatusCode;
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, last);
+        Assert.Equal(HttpStatusCode.BadRequest, (await bia.Client.PostAsync("/ficharios", null, Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Limite_geral_por_ip_vale_ate_na_volta_do_google()
+    {
+        var visitor = site.Visit("198.51.100.8");
+        for (var i = 0; i < 300; i++) await visitor.Client.GetAsync("/caminho-que-nao-existe", Ct);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await visitor.Client.GetAsync("/signin-google", Ct)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/b/qualquer-um/avaliar")]
+    [InlineData("/f/qualquer-um/avaliar")]
+    public async Task Avaliar_exige_login(string path)
+    {
+        var response = await site.Visit().PostAsync(path, ("stars", "5"));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/entrar", response.Headers.Location!.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task Endereco_desconhecido_e_recusado()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/health") { Headers = { Host = "mal.test" } };
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await site.Visit().Client.SendAsync(request, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await site.Visit().Client.GetAsync("/health", Ct)).StatusCode);
+    }
+
+    [Fact]
     public async Task Convite_vencido_nao_vale()
     {
         var ana = await site.SignInAsync("Ana");
