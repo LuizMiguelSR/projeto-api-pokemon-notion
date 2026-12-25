@@ -1,0 +1,86 @@
+#!/bin/bash
+# Publica uma versão do Fichário e volta sozinho à anterior se ela não ficar saudável.
+# Instalado em /usr/local/sbin (dono root). É o ÚNICO comando que o runner do GitHub pode
+# executar com sudo; ele recebe só o SHA do commit. Veja deploy/README.md.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+unset "${!DOCKER_@}" "${!COMPOSE_@}"
+
+readonly DIR=/mnt/dados1/Estudos/Repositorios/projeto-api-pokemon-notion
+readonly IMAGE=ghcr.io/luizmiguelsr/projeto-api-pokemon-notion
+readonly SERVICE=pokemon-notion-api
+readonly KEYS_VOLUME=projeto-api-pokemon-notion_dataprotection_keys
+readonly STATE=/var/lib/fichario-deploy
+readonly HEALTH=http://127.0.0.1:8090/health
+readonly APP_UID=1000
+
+sha=${1:-}
+if [[ $# -ne 1 || ! $sha =~ ^[0-9a-f]{40}$ ]]; then
+    echo "uso: fichario-deploy <sha completo do commit>" >&2
+    exit 2
+fi
+
+# O serviço do runner enxerga um sistema de arquivos restrito. O systemd executa a
+# publicação fora dele, sem dar esse acesso ao runner.
+if [[ -z ${FICHARIO_DEPLOY_INTERNO:-} ]]; then
+    exec systemd-run --quiet --wait --pipe --collect --service-type=exec \
+        --setenv=FICHARIO_DEPLOY_INTERNO=1 "$(readlink -f "$0")" "$sha"
+fi
+
+install -d -m 700 "$STATE"
+exec 9>"$STATE/lock"
+flock -w 600 9 || { echo "Outra publicação está em andamento." >&2; exit 1; }
+cd "$DIR"
+
+start() {
+    printf 'services:\n  %s:\n    image: %s:%s\n' "$SERVICE" "$IMAGE" "$1" > "$STATE/imagem.yml"
+    docker compose -f docker-compose.yml -f "$STATE/imagem.yml" up -d --no-deps --pull never "$SERVICE"
+}
+
+healthy() {
+    local expected id
+    expected=$(docker image inspect --format '{{.Id}}' "$IMAGE:$1")
+    for _ in $(seq 1 45); do
+        id=$(docker inspect --format '{{if .State.Running}}{{.Image}}{{end}}' "$SERVICE" 2>/dev/null || true)
+        if [[ $id == "$expected" ]] && curl -fsS -m 3 -o /dev/null "$HEALTH" 2>/dev/null; then
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+echo "Baixando $sha"
+docker pull --quiet "$IMAGE:$sha"
+
+# Guarda a imagem que está no ar para a volta.
+previous=$(docker inspect --format '{{.Image}}' "$SERVICE" 2>/dev/null || true)
+[[ -z $previous ]] || docker tag "$previous" "$IMAGE:anterior"
+
+# O app roda sem root: as chaves do login e os logs do Obsidian precisam pertencer ao usuário dele.
+keys=$(docker volume inspect --format '{{.Mountpoint}}' "$KEYS_VOLUME" 2>/dev/null || true)
+[[ -z $keys ]] || chown -R "$APP_UID:$APP_UID" "$keys"
+logs=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/obsidian-pokemon"}}{{.Source}}{{end}}{{end}}' "$SERVICE" 2>/dev/null || true)
+[[ -z $logs || ! -d "$logs/Log API" ]] || chown -R "$APP_UID:$APP_UID" "$logs/Log API"
+
+if start "$sha" && healthy "$sha"; then
+    # "latest" local acompanha o que está no ar: um "docker compose up" manual não troca a versão.
+    docker tag "$IMAGE:$sha" "$IMAGE:latest"
+    echo "$sha" > "$STATE/versao"
+    echo "Publicado: $sha"
+    exit 0
+fi
+
+echo "A versão $sha não ficou saudável. Últimas linhas do log no servidor:" >&2
+echo "  docker logs $SERVICE  (ou $STATE/falha.log)" >&2
+docker logs --tail 300 "$SERVICE" > "$STATE/falha.log" 2>&1 || true
+if [[ -z $previous ]]; then
+    echo "Não há versão anterior para voltar." >&2
+    exit 1
+fi
+if start anterior && healthy anterior; then
+    echo "Voltei para a versão anterior." >&2
+else
+    echo "ATENÇÃO: a versão anterior também não respondeu." >&2
+fi
+exit 1
