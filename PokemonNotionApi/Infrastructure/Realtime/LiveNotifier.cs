@@ -24,8 +24,13 @@ public sealed class LiveNotifier(
             var senderName = await users.GetPublicNameAsync(senderId, cancellationToken) ?? "Alguém";
             object Payload(bool mine) => new
             {
-                conversationId, id = message.Id, mine, senderName, body = message.Body,
-                createdAt = message.CreatedAt, contextPath = message.ContextPath,
+                conversationId,
+                id = message.Id,
+                mine,
+                senderName,
+                body = message.Body,
+                createdAt = message.CreatedAt,
+                contextPath = message.ContextPath,
                 cards = message.Cards.Select(c => new { id = c.Id, name = c.Name, imageUrl = c.ImageUrl })
             };
             await hub.Clients.Group(FicharioHub.UserGroup(recipientId)).SendAsync("message", Payload(false), cancellationToken);

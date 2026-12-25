@@ -77,8 +77,15 @@ public static class ProfanityFilter
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
             builder.Append(c switch
             {
-                '0' => 'o', '1' or '!' or '|' => 'i', '3' => 'e', '4' or '@' => 'a', '5' or '$' => 's',
-                '7' => 't', '8' => 'b', 'ç' => 'c', _ => c
+                '0' => 'o',
+                '1' or '!' or '|' => 'i',
+                '3' => 'e',
+                '4' or '@' => 'a',
+                '5' or '$' => 's',
+                '7' => 't',
+                '8' => 'b',
+                'ç' => 'c',
+                _ => c
             });
         }
         return builder.ToString();

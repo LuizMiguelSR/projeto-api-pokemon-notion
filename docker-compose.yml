@@ -3,6 +3,8 @@ services:
     image: ghcr.io/luizmiguelsr/projeto-api-pokemon-notion:latest
     container_name: pokemon-notion-api
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "8090:8090"
     environment:

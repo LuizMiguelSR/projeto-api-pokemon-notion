@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Confere o formato do commit (.claude/rules/commits.md). O CI usa este mesmo arquivo no título do PR.
+set -euo pipefail
+IFS= read -r titulo < "$1" || true
+titulo=${titulo%$'\r'}
+
+[[ $titulo =~ ^(Merge|Revert|fixup!|squash!)\  ]] && exit 0
+
+formato='^(feat|fix|perf|refactor|test|docs|style|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^ ].*[^. ]$'
+if [[ ! $titulo =~ $formato ]] || (( ${#titulo} > 100 )); then
+  {
+    echo "Mensagem fora do padrão: $titulo"
+    echo "Use: tipo(escopo): o que muda   (até 100 caracteres, sem ponto final)"
+    echo "Exemplo: fix(auth): convite usado não abre mais uma segunda conta"
+  } >&2
+  exit 1
+fi

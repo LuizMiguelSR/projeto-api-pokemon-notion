@@ -2,3 +2,6 @@ bin/
 obj/
 node_modules/
 npm-debug.log*
+.claude/
+.idea/
+**/__pycache__/

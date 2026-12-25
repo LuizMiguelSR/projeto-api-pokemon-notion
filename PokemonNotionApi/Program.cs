@@ -1,4 +1,4 @@
-﻿using PokemonNotionApi.Data;
+using PokemonNotionApi.Data;
 using PokemonNotionApi.Infrastructure.Extensions;
 using PokemonNotionApi.Infrastructure.Security;
 
@@ -37,10 +37,13 @@ app.UsePublicOriginForOAuth(app.Configuration["App:PublicBaseUrl"]);
 
 app.UseStaticFiles();
 app.UseWebSockets();
+// Limite geral por IP antes de tudo, inclusive da volta do Google, que o UseAuthentication responde.
+app.UseGlobalRateLimit();
 app.UseRouting();
-app.UseRateLimiter();
 app.UseCors();
 app.UseAuthentication();
+// Limites de cada rota depois do login: os de gravação e busca são por usuário.
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapHub<PokemonNotionApi.Infrastructure.Realtime.FicharioHub>(PokemonNotionApi.Infrastructure.Realtime.FicharioHub.Path);

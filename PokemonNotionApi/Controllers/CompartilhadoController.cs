@@ -10,7 +10,7 @@ using PokemonNotionApi.ViewModels;
 namespace PokemonNotionApi.Controllers;
 
 /// <summary>Fichários públicos, só leitura, e a avaliação por estrelas. Não expõe e-mail nem id do dono.</summary>
-[AllowAnonymous]
+// [AllowAnonymous] fica em cada página, não na classe: na classe ele anularia o [Authorize] das avaliações.
 [EnableRateLimiting(ServiceCollectionExtensions.PublicRateLimit)]
 public sealed partial class CompartilhadoController(
     ICatalogRepository catalog,
@@ -23,6 +23,7 @@ public sealed partial class CompartilhadoController(
     [GeneratedRegex("^[a-z0-9-]{3,40}$")]
     private static partial Regex SlugPattern();
 
+    [AllowAnonymous]
     [HttpGet("b/{slug}")]
     public async Task<IActionResult> Index(string slug, CancellationToken cancellationToken)
     {
@@ -46,6 +47,7 @@ public sealed partial class CompartilhadoController(
         });
     }
 
+    [AllowAnonymous]
     [HttpGet("f/{slug}")]
     public async Task<IActionResult> Personalizado(string slug, CancellationToken cancellationToken)
     {

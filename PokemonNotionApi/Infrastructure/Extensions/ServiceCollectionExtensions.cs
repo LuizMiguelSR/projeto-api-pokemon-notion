@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Memory;
 using PokemonNotionApi.Data;
 using PokemonNotionApi.Infrastructure.Security;
@@ -135,30 +136,56 @@ public static class ServiceCollectionExtensions
             options.KnownProxies.Clear();
             foreach (var network in config.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
                 options.KnownIPNetworks.Add(IPNetwork.Parse(network));
+            // O X-Forwarded-Host também só pode ser um endereço do site.
+            if (config["AllowedHosts"] is { Length: > 0 } hosts && hosts != "*")
+                options.AllowedHosts = hosts.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         });
 
         return services.AddRateLimits(config).AddAuth(config, environment);
     }
 
+    /// <summary>Limite geral por IP. Roda antes do roteamento; os limites por rota ficam em AddRateLimits.</summary>
+    public static IApplicationBuilder UseGlobalRateLimit(this WebApplication app)
+    {
+        var permit = app.Configuration.GetValue("RateLimiting:Global:PermitLimit", 300);
+        return app.UseRateLimiter(new RateLimiterOptions
+        {
+            GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c =>
+                RateLimitPartition.GetSlidingWindowLimiter(Ip(c), _ => new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = permit,
+                    Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6,
+                    QueueLimit = 0
+                })),
+            OnRejected = RejectAsync
+        });
+    }
+
+    private static string Ip(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private static async ValueTask RejectAsync(OnRejectedContext context, CancellationToken cancellationToken)
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { error = "rate_limit_exceeded", message = "Muitas requisições. Tente de novo em instantes." },
+            cancellationToken);
+    }
+
     private static IServiceCollection AddRateLimits(this IServiceCollection services, IConfiguration config)
     {
-        static string Ip(HttpContext c) => c.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
-        var globalPermit = config.GetValue("RateLimiting:Global:PermitLimit", 300);
         var publicPermit = config.GetValue("RateLimiting:Public:PermitLimit", 60);
         var publicWindow = config.GetValue("RateLimiting:Public:WindowSeconds", 60);
 
         return services.AddRateLimiter(options =>
         {
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(c =>
-                RateLimitPartition.GetSlidingWindowLimiter(Ip(c), _ => new SlidingWindowRateLimiterOptions
-                {
-                    PermitLimit = globalPermit, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
-                }));
             options.AddPolicy(PublicRateLimit, c => RateLimitPartition.GetFixedWindowLimiter(Ip(c),
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = publicPermit, Window = TimeSpan.FromSeconds(publicWindow), QueueLimit = 0
+                    PermitLimit = publicPermit,
+                    Window = TimeSpan.FromSeconds(publicWindow),
+                    QueueLimit = 0
                 }));
             options.AddPolicy(AuthRateLimit, c => RateLimitPartition.GetFixedWindowLimiter(Ip(c),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -166,7 +193,10 @@ public static class ServiceCollectionExtensions
                 c.User.GetUserId()?.ToString() ?? Ip(c),
                 _ => new SlidingWindowRateLimiterOptions
                 {
-                    PermitLimit = 120, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
+                    PermitLimit = 120,
+                    Window = TimeSpan.FromMinutes(1),
+                    SegmentsPerWindow = 6,
+                    QueueLimit = 0
                 }));
 
             // Busca consulta a TCGdex: limite próprio por usuário.
@@ -174,14 +204,7 @@ public static class ServiceCollectionExtensions
                 c.User.GetUserId()?.ToString() ?? Ip(c),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
-            options.OnRejected = async (context, cancellationToken) =>
-            {
-                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                context.HttpContext.Response.Headers.RetryAfter = "60";
-                await context.HttpContext.Response.WriteAsJsonAsync(
-                    new { error = "rate_limit_exceeded", message = "Muitas requisições. Tente de novo em instantes." },
-                    cancellationToken);
-            };
+            options.OnRejected = RejectAsync;
         });
     }
 

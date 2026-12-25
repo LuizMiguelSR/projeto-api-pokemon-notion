@@ -18,4 +18,8 @@ ENV LigaPokemon__ScraplingPythonExecutable=/opt/scrapling/bin/python
 COPY --from=build /app/publish .
 ENV ASPNETCORE_URLS=http://+:8090
 EXPOSE 8090
+# Sem root: 1000 é o dono das pastas montadas no servidor (o fichario-deploy ajusta as chaves e os logs).
+ENV HOME=/home/fichario
+RUN install -d -o 1000 -g 1000 /home/fichario
+USER 1000:1000
 ENTRYPOINT ["dotnet", "PokemonNotionApi.dll"]

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PokemonNotionApi.Data;
 using PokemonNotionApi.Infrastructure.Extensions;
@@ -5,6 +6,7 @@ using PokemonNotionApi.ViewModels;
 
 namespace PokemonNotionApi.Controllers;
 
+[AllowAnonymous]
 public sealed class HomeController(ICatalogRepository catalog, IUserRepository users, IRatingRepository ratings) : Controller
 {
     [HttpGet("/")]
