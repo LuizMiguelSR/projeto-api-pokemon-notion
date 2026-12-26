@@ -4,31 +4,28 @@
     var avg = r.Average.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
     var signedIn = User.GetUserId() is not null;
 }
-<div class="rating">
-    <div class="rating-summary" aria-label="@(r.Count == 0 ? "Sem avaliações" : $"Nota média {avg} de 5, {r.Count} avaliações")">
-        <span class="stars" aria-hidden="true">
-            @for (var i = 1; i <= 5; i++) { <i class="@(i <= r.RoundedAverage ? "on" : null)">★</i> }
-        </span>
-        @if (r.Count == 0) { <span class="muted tiny">Sem avaliações ainda</span> }
-        else { <strong>@avg</strong><span class="muted tiny">(@r.Count @(r.Count == 1 ? "avaliação" : "avaliações"))</span> }
-    </div>
+<div class="nota">
     @if (r.CanRate)
     {
-        <form method="post" action="@Model.ActionPath" class="rate-form">
+        <form method="post" action="@Model.ActionPath">
             <fieldset>
-                <legend class="muted tiny">@(r.Mine is { } mine ? $"Sua nota: {mine}. Mudar:" : "Avalie este fichário:")</legend>
-                <div class="rate-stars">
-                    @for (var i = 5; i >= 1; i--)
+                <legend>@(r.Mine is { } mine ? $"Sua nota é {mine}. Mudar para:" : "Sua nota para este fichário:")</legend>
+                <div>
+                    @for (var i = 1; i <= 5; i++)
                     {
-                        <button type="submit" name="stars" value="@i" class="@(r.Mine >= i ? "on" : null)"
-                                title="@i @(i == 1 ? "estrela" : "estrelas")" aria-label="Dar @i @(i == 1 ? "estrela" : "estrelas")">★</button>
+                        <button type="submit" name="stars" value="@i" class="@(r.Mine >= i ? "on" : null)" aria-label="Dar @i de 5"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#estrela"></use></svg></button>
                     }
                 </div>
             </fieldset>
         </form>
     }
-    else if (!signedIn)
+    else
     {
-        <a class="muted tiny" href="/entrar?returnUrl=@Uri.EscapeDataString(Context.Request.Path)">Entre para avaliar</a>
+        <partial name="_Estrelas" model="r.Average" />
+    }
+    <span class="sec">@(r.Count == 0 ? "Sem avaliações ainda" : $"Média {avg} em {r.Count} {(r.Count == 1 ? "avaliação" : "avaliações")}")</span>
+    @if (!signedIn)
+    {
+        <a href="/entrar?returnUrl=@Uri.EscapeDataString(Context.Request.Path)">Entre para avaliar</a>
     }
 </div>

@@ -1,56 +1,48 @@
 @model CustomBindersViewModel
-@{ ViewData["Title"] = "Meus fichários"; }
-<section class="wrap page-head row">
-    <div>
-        <p class="eyebrow">Fichários personalizados</p>
-        <h1>Meus fichários</h1>
-        <p class="muted">Monte fichários com as cartas que você tem, de qualquer coleção: seus favoritos, um tipo, um Pokémon, para troca…</p>
-    </div>
-    <button type="button" class="btn btn-primary" data-open-dialog="#new-binder">+ Novo fichário</button>
-</section>
-
-<section class="wrap">
-    @if (Model.Binders.Count == 0)
-    {
-        <div class="empty">
-            <p>Você ainda não montou nenhum fichário.</p>
-            @if (Model.OwnedCards == 0)
-            {
-                <p class="muted">Primeiro <a href="/cartas/adicionar">adicione cartas</a> à sua coleção.</p>
-            }
+@{
+    ViewData["Title"] = "Meus fichários";
+    ViewData["Cor"] = "c-petroleo";
+}
+<section class="capa">
+    <div class="w linha">
+        <div>
+            <h1>Meus fichários</h1>
+            <p>Junte cartas de qualquer coleção: favoritas, um tipo, um Pokémon ou as que você quer trocar.</p>
         </div>
-    }
-    else
+        <button type="button" class="bt" data-open-dialog="#new-binder">Criar fichário</button>
+    </div>
+</section>
+<section class="w bloco fim">
+    @if (Model.Binders.Count == 0 && Model.OwnedCards == 0)
     {
-        <ul class="custom-grid">
-            @foreach (var b in Model.Binders)
-            {
-                <li>
-                    <a class="custom-card" href="/ficharios/@b.Id">
-                        <span class="custom-cover">
-                            @if (b.CoverImageUrl is { } cover) { <img src="@cover" alt="" loading="lazy" width="245" height="342"> }
-                            else { <span class="logo-mark" aria-hidden="true"></span> }
-                        </span>
-                        <span class="custom-info">
-                            <strong>@b.Name</strong>
-                            <span class="muted">@b.CardCount @(b.CardCount == 1 ? "carta" : "cartas")</span>
-                            @if (b.IsPublic) { <span class="pill pill-accent">Público · @b.Views visitas</span> }
-                        </span>
-                    </a>
-                </li>
-            }
-        </ul>
+        <p class="vazio nota-antes">Para montar um fichário, primeiro <a href="/cartas/adicionar">adicione cartas</a> à sua coleção.</p>
     }
+    <ul class="pubs">
+        @foreach (var b in Model.Binders)
+        {
+            <li>
+                <a class="pub @AlbumColor.For(b.Slug)" href="/ficharios/@b.Id">
+                    <div class="leque">@foreach (var img in b.Covers) { <img src="@img" alt="" loading="lazy"> }</div>
+                    <div>
+                        <h3 class="quebra">@b.Name</h3>
+                        <p class="sec">@b.CardCount @(b.CardCount == 1 ? "carta" : "cartas")</p>
+                        @if (b.IsPublic) { <p><span class="selo ok">Público, @b.Views @(b.Views == 1 ? "visita" : "visitas")</span></p> }
+                    </div>
+                </a>
+            </li>
+        }
+        <li><button type="button" class="novo" data-open-dialog="#new-binder"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#mais"></use></svg>@(Model.Binders.Count == 0 ? "Criar o primeiro fichário" : "Criar outro fichário")</button></li>
+    </ul>
 </section>
 
-<dialog class="share-dialog" id="new-binder">
-    <form method="post" action="/ficharios" class="stack-form">
+<dialog id="new-binder">
+    <form method="post" action="/ficharios">
         <h2>Novo fichário</h2>
-        <label>Nome <input type="text" name="name" required maxlength="80" placeholder="Ex.: Meus favoritos"></label>
+        <label>Nome <input type="text" name="name" required maxlength="80" placeholder="Meus favoritos"></label>
         <label>Descrição (opcional) <textarea name="description" maxlength="280" rows="3"></textarea></label>
-        <div class="dialog-actions">
-            <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
-            <button type="submit" class="btn btn-primary">Criar</button>
+        <div class="bts">
+            <button type="button" class="bt vaz" data-close-dialog>Cancelar</button>
+            <button type="submit" class="bt">Criar fichário</button>
         </div>
     </form>
 </dialog>

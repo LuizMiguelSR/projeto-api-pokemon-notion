@@ -1,69 +1,65 @@
 @model ReportsViewModel
 @{
+    ViewData["Lisa"] = true;
     ViewData["Title"] = "Denúncias";
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
 }
-<section class="wrap page-head row">
-    <div>
-        <a class="back-inline" href="/admin">← Admin</a>
-        <p class="eyebrow">Moderação</p>
-        <h1>Denúncias</h1>
-        <p class="muted">Leia o conteúdo denunciado e decida. Banir fecha todas as denúncias abertas contra a conta e derruba as sessões dela.</p>
-    </div>
-    <a class="btn btn-ghost btn-sm" href="/admin/denuncias@(Model.ShowAll ? "" : "?todas=true")">@(Model.ShowAll ? "Só abertas" : "Ver histórico")</a>
-</section>
-<section class="wrap">
-    @if (Model.Reports.Count == 0)
-    {
-        <p class="empty">@(Model.ShowAll ? "Nenhuma denúncia." : "Nenhuma denúncia aberta.")</p>
-    }
-    <ul class="report-list">
-        @foreach (var r in Model.Reports)
+<div class="w adm">
+    <partial name="_Nav" model="@("Denúncias")" />
+    <div class="corpo">
+        <div class="cab">
+            <h1>Denúncias</h1>
+            <a href="/admin/denuncias@(Model.ShowAll ? "" : "?todas=true")">@(Model.ShowAll ? "Ver só as abertas" : "Ver histórico")</a>
+        </div>
+        <p>Leia o conteúdo denunciado e decida. Banir fecha todas as denúncias abertas contra a conta e derruba as sessões dela.</p>
+        @if (Model.Reports.Count == 0)
         {
-            <li class="panel report @(r.Status == "aberta" ? "is-open" : null)">
-                <div class="report-head">
-                    <span class="pill @(r.Status == "aberta" ? "pill-danger" : null)">@(r.Status == "aberta" ? "Aberta" : r.Resolution is { } res && res != r.Status ? $"{r.Status} · {res}" : r.Status)</span>
-                    <strong>@(ReportReasons.All.GetValueOrDefault(r.Reason) ?? r.Reason)</strong>
-                    <span class="muted tiny">@r.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm", brl) · por @r.ReporterName</span>
-                </div>
-                <p class="report-who">
-                    Denunciado: <a href="/admin/usuarios/@r.ReportedUserId"><strong>@r.ReportedName</strong></a>
-                    @if (!r.ReportedActive) { <span class="pill pill-danger">Banido</span> }
-                    <span class="muted tiny">· @r.ReportsAgainstUser @(r.ReportsAgainstUser == 1 ? "denúncia" : "denúncias") no total</span>
-                </p>
-                @if (r.TargetKind == "message")
-                {
-                    <blockquote class="report-content">
-                        @if (r.MessageBody is { } body) { <p>@body</p> } else { <p class="muted">Mensagem apagada.</p> }
-                        @if (r.MessageAt is { } at) { <footer class="muted tiny">Mensagem de @at.ToLocalTime().ToString("dd/MM/yyyy HH:mm", brl)</footer> }
-                    </blockquote>
-                }
-                else if (r.BinderPath is { } path)
-                {
-                    <p>Fichário: <a href="@path" target="_blank" rel="noopener">@path</a></p>
-                }
-                @if (r.Details is { } details)
-                {
-                    <p class="report-details"><span class="muted tiny">Detalhes de quem denunciou:</span><br>@details</p>
-                }
-                @if (r.Status == "aberta")
-                {
-                    <div class="panel-foot actions">
-                        <form method="post" action="/admin/denuncias/@r.Id" class="inline">
-                            <input type="hidden" name="acao" value="descartada">
-                            <button type="submit" class="btn btn-ghost btn-sm">Descartar</button>
-                        </form>
-                        <form method="post" action="/admin/denuncias/@r.Id" class="inline">
-                            <input type="hidden" name="acao" value="resolvida">
-                            <button type="submit" class="btn btn-ghost btn-sm">Resolver sem banir</button>
-                        </form>
-                        <form method="post" action="/admin/denuncias/@r.Id" class="inline" data-confirm="Banir @r.ReportedName? As sessões dele caem na hora.">
-                            <input type="hidden" name="acao" value="banir">
-                            <button type="submit" class="btn btn-danger btn-sm">Banir @r.ReportedName</button>
-                        </form>
-                    </div>
-                }
-            </li>
+            <p class="vazio">@(Model.ShowAll ? "Nenhuma denúncia." : "Nenhuma denúncia aberta.")</p>
         }
-    </ul>
-</section>
+        <ul class="den">
+            @foreach (var r in Model.Reports)
+            {
+                <li class="folha">
+                    <div class="cab">
+                        <h2>@(ReportReasons.All.GetValueOrDefault(r.Reason) ?? r.Reason)</h2>
+                        <span class="selo @(r.Status == "aberta" ? "nao" : null)">@(r.Status == "aberta" ? "Aberta" : r.Resolution is { } res && res != r.Status ? $"{r.Status}, {res}" : r.Status)</span>
+                    </div>
+                    <p>
+                        Contra <a href="/admin/usuarios/@r.ReportedUserId"><b>@r.ReportedName</b></a>@(r.ReportedActive ? "" : " (conta banida)"), por @r.ReporterName, em @r.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy 'às' HH:mm", brl).
+                        <span class="sec">@r.ReportsAgainstUser @(r.ReportsAgainstUser == 1 ? "denúncia" : "denúncias") contra esta conta no total.</span>
+                    </p>
+                    @if (r.TargetKind == "message")
+                    {
+                        <blockquote class="citado">@(r.MessageBody ?? "Mensagem apagada.")</blockquote>
+                        @if (r.MessageAt is { } at) { <p class="sec peq">Mensagem de @at.ToLocalTime().ToString("dd/MM/yyyy 'às' HH:mm", brl)</p> }
+                    }
+                    else if (r.BinderPath is { } path)
+                    {
+                        <p>Fichário: <a href="@path" target="_blank" rel="noopener">@path</a></p>
+                    }
+                    @if (r.Details is { } details)
+                    {
+                        <p class="quebra"><span class="sec">Quem denunciou escreveu:</span> “@details”</p>
+                    }
+                    @if (r.Status == "aberta")
+                    {
+                        <div class="bts nota-pe">
+                            <form method="post" action="/admin/denuncias/@r.Id">
+                                <input type="hidden" name="acao" value="descartada">
+                                <button type="submit" class="bt vaz min">Descartar</button>
+                            </form>
+                            <form method="post" action="/admin/denuncias/@r.Id">
+                                <input type="hidden" name="acao" value="resolvida">
+                                <button type="submit" class="bt vaz min">Resolver sem banir</button>
+                            </form>
+                            <form method="post" action="/admin/denuncias/@r.Id" data-confirm="Banir @r.ReportedName? As sessões dessa conta caem na hora.">
+                                <input type="hidden" name="acao" value="banir">
+                                <button type="submit" class="bt per min">Banir @r.ReportedName</button>
+                            </form>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+</div>

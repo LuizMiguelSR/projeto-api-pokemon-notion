@@ -13,6 +13,50 @@ public sealed class HomeViewModel
     public decimal TotalValue { get; init; }
     /// <summary>As cartas mais caras da pessoa (pelo maior preço entre normal, foil e reverse).</summary>
     public IReadOnlyList<OwnedCard> TopCards { get; init; } = [];
+    /// <summary>A coleção mais adiantada que ainda falta completar (ou a maior completa), ou null sem cartas.</summary>
+    public SetProgress? MainSet { get; init; }
+    public IReadOnlyList<BinderSlot> MainSlots { get; init; } = [];
+
+    /// <summary>
+    /// Duas páginas seguidas da coleção principal para o álbum da abertura: a mais cheia que ainda tem espaço vazio.
+    /// </summary>
+    public (int FirstPage, IReadOnlyList<BinderSlot> Slots) OpenSpread()
+    {
+        const int size = 18;
+        var spreads = MainSlots.Chunk(size).Select((slots, i) => (FirstPage: i * 2 + 1, Slots: slots)).ToList();
+        if (spreads.Count == 0) return (1, []);
+        var best = spreads.OrderByDescending(s => s.Slots.Length == size)
+            .ThenByDescending(s => s.Slots.Any(x => !x.IsOwned))
+            .ThenByDescending(s => s.Slots.Count(x => x.IsOwned)).First();
+        return (best.FirstPage, best.Slots);
+    }
+}
+
+/// <summary>Uma carta clicável, que abre ampliada (partial _Figu). Preços já em reais.</summary>
+public sealed record FiguView(string Name, string? Image, string Where)
+{
+    public string? ImageLarge { get; init; }
+    public string? Rarity { get; init; }
+    public string? Href { get; init; }
+    public string? SetLogo { get; init; }
+    public decimal? Normal { get; init; }
+    public decimal? Foil { get; init; }
+    public decimal? Reverse { get; init; }
+    public int Quantity { get; init; }
+    /// <summary>Mostra o selo ×N quando há mais de uma cópia.</summary>
+    public bool ShowCount { get; init; }
+    public bool Eager { get; init; }
+
+    public static FiguView From(Card card, int quantity, string? where = null) => new(card.Name, card.ImageUrl, where ?? "#" + card.Number)
+    {
+        ImageLarge = card.ImageUrlLarge ?? card.ImageUrl,
+        Rarity = card.Rarity,
+        Href = "/cartas/" + card.Id,
+        Normal = card.PriceNormal,
+        Foil = card.PriceFoil,
+        Reverse = card.PriceReverse,
+        Quantity = quantity
+    };
 }
 
 public sealed class CollectionsViewModel

@@ -1,52 +1,51 @@
 @model BinderViewModel
 @{
     ViewData["Title"] = Model.Set.Name;
+    ViewData["Cor"] = AlbumColor.For(Model.Set.Id);
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     ViewData["SetLogo"] = Model.Set.LogoUrl;
     ViewData["SetName"] = Model.Set.Name;
     ViewData["SetTotal"] = (Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total).ToString();
+    var total = Model.Slots.Count > 0 ? Model.Slots.Count : Model.Set.Total;
+    var missing = total - Model.Owned;
+    (string, string?, int) share = ($"/api/me/binders/{Uri.EscapeDataString(Model.Set.Id)}/share",
+        Model.Share is { IsPublic: true } s ? $"{Context.Request.Scheme}://{Context.Request.Host}/b/{s.Slug}" : null, Model.Share?.Views ?? 0);
 }
-<section class="wrap"><p class="crumbs"><a href="/colecoes">Coleções</a> / @Model.Set.Name</p></section>
-<section class="wrap cardframe binder-strip">
-    @if (Model.Set.LogoUrl is { } logo) { <span class="cf-logo cf-logo-lg"><img src="@logo" alt="" data-logo-name="@Model.Set.Name"></span> } else { <span class="cf-logo cf-logo-lg"><span class="logo-text">@Model.Set.Name</span></span> }
-    <div>
-        <div class="cf-namebar">
-            <span class="cf-tag">@Model.Set.Id</span>
-            <h1 class="cf-title">@Model.Set.Name</h1>
-            <span class="cf-hp"><small>CARTAS</small><b>@Model.Set.Total</b></span>
-            <span class="energy lg e-psiquico" aria-hidden="true"></span>
+<section class="capa">
+    <div class="w">
+        <a class="volta" href="/colecoes">Todas as coleções</a>
+        <div class="linha">
+            <div>
+                <h1>@Model.Set.Name</h1>
+                <p class="num"><b data-owned-count>@Model.Owned</b> de @total cartas, faltam <b data-missing-count>@missing</b>. As suas valem @Model.Value.ToString("C", brl).</p>
+                <progress max="@total" value="@Model.Owned" data-owned-bar aria-label="Progresso da coleção"></progress>
+            </div>
+            <div class="bts">
+                <button type="button" class="bt" data-open-share>Compartilhar</button>
+                <a class="bt vaz" href="/cartas/adicionar">Adicionar cartas</a>
+            </div>
         </div>
-        <div class="strip-nums">
-            <span><b data-owned-count>@Model.Owned/@Model.Set.Total</b>você tem</span>
-            <span><b>@(Model.Set.Total - Model.Owned)</b>faltam</span>
-            <span><b>@Model.Value.ToString("C", brl)</b>valor das suas</span>
-        </div>
-        <progress max="@Model.Set.Total" value="@Model.Owned" data-owned-bar aria-label="Progresso da coleção"></progress>
-        <p class="cf-foot"><span>@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? ", lançada em " + d.ToString("dd/MM/yyyy", brl) : "")</span><b>@Model.Percent%</b></p>
-    </div>
-    <div class="cf-actions">
-        <button type="button" class="btn btn-primary" data-open-share>Compartilhar fichário</button>
-        <a class="btn btn-ghost" href="/cartas/adicionar">Adicionar cartas</a>
     </div>
 </section>
-<section class="wrap">
+<section class="w bloco">
     <partial name="_Binder" model="Model" />
 </section>
-
-<dialog class="share-dialog" data-share-dialog data-share-endpoint="/api/me/binders/@Uri.EscapeDataString(Model.Set.Id)/share">
-    <form method="dialog">
-        <h2>Compartilhar fichário</h2>
-        <p class="muted">Quem tiver o link vê este fichário, sem poder editar. Seu e-mail não aparece; só o primeiro nome e a inicial do sobrenome.</p>
-        <label class="toggle"><input type="checkbox" data-share-toggle @(Model.Share?.IsPublic == true ? "checked" : null)> Fichário público</label>
-        <div class="share-row" data-share-row hidden="@(Model.Share?.IsPublic == true ? null : "hidden")">
-            <input type="text" readonly data-share-url value="@(Model.Share is { IsPublic: true } s ? $"{Context.Request.Scheme}://{Context.Request.Host}/b/{s.Slug}" : "")">
-            <button type="button" class="btn btn-primary" data-copy>Copiar</button>
+@if (Model.Slots.Count > 0)
+{
+    <section class="falt">
+        <div class="w">
+            <div class="cab">
+                <h2>Faltam estas <span data-missing-count>@missing</span></h2>
+                <button type="button" class="bt vaz min" data-copy-missing="Faltam em @Model.Set.Name:" disabled="@(missing == 0 ? "disabled" : null)">Copiar lista para trocar</button>
+            </div>
+            <ol class="nums" data-numbers>
+                @foreach (var slot in Model.Slots)
+                {
+                    var number = slot.Card.Number.TrimStart('0') is { Length: > 0 } n ? n : slot.Card.Number;
+                    <li class="@(slot.IsOwned ? null : "f") @(number.Length > 4 ? "longo" : null)" data-number-of="@slot.Card.Id" title="@slot.Card.Name"><span>@number</span>@if (!slot.IsOwned) { <span class="sr">falta</span> }</li>
+                }
+            </ol>
         </div>
-        @if (Model.Share is { IsPublic: true } sh)
-        {
-            <p class="muted tiny">@sh.Views visualizações</p>
-        }
-        <p class="form-error" data-share-error hidden></p>
-        <div class="dialog-actions"><button class="btn btn-ghost">Fechar</button></div>
-    </form>
-</dialog>
+    </section>
+}
+<partial name="_ShareDialog" model="share" />

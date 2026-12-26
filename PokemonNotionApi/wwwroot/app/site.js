@@ -4,7 +4,7 @@
 
 (() => {
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? "";
-  const narrow = window.matchMedia("(max-width: 900px)");
+  const narrow = window.matchMedia("(max-width: 820px)");
 
   async function postJson(url, body) {
     const response = await fetch(url, {
@@ -20,6 +20,9 @@
     return response.json();
   }
 
+  /** Total de cópias de um bolso, somando as versões. */
+  const copies = (pocket) => Number(pocket.dataset.normal) + Number(pocket.dataset.foil) + Number(pocket.dataset.reverse);
+
   // ---------- Fichário ----------
   document.querySelectorAll("[data-binder]").forEach((binder) => {
     const left = binder.querySelector("[data-page-left]");
@@ -30,6 +33,8 @@
     const next = binder.querySelector("[data-next]");
     const search = binder.querySelector("[data-search]");
     const perPage = Number(binder.dataset.perPage) || 9;
+    const folios = [binder.querySelector("[data-folio-left]"), binder.querySelector("[data-folio-right]")];
+    const noResults = binder.querySelector("[data-no-results]");
     const all = Array.from(left.children);
     let filter = "all";
     let term = "";
@@ -38,7 +43,7 @@
     binder.classList.add("is-paged");
 
     const visible = () => all.filter((el) =>
-      (filter === "all" || el.dataset.state === filter || el.dataset.viewer === filter) &&
+      (filter === "all" || el.dataset.state === filter || el.dataset.viewer === filter || (filter === "repeated" && copies(el) > 1)) &&
       (!term || el.dataset.name.includes(term)));
 
     const render = () => {
@@ -55,7 +60,10 @@
 
       const first = spread * pagesPerSpread + 1;
       const last = Math.min(first + pagesPerSpread - 1, totalPages);
-      label.textContent = first === last ? `Página ${first} de ${totalPages}` : `Páginas ${first}–${last} de ${totalPages}`;
+      label.textContent = first === last ? `Página ${first} de ${totalPages}` : `Páginas ${first} e ${last} de ${totalPages}`;
+      folios[0].textContent = String(first);
+      folios[1].textContent = last > first ? String(last) : "";
+      noResults.hidden = items.length > 0;
       prev.disabled = spread === 0;
       next.disabled = spread >= maxSpread;
     };
@@ -64,7 +72,7 @@
     prev.addEventListener("click", () => { spread--; render(); });
     next.addEventListener("click", () => { spread++; render(); });
     binder.querySelectorAll("[data-filter]").forEach((btn) => btn.addEventListener("click", () => {
-      binder.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("is-on", b === btn));
+      binder.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
       filter = btn.dataset.filter;
       spread = 0;
       render();
@@ -86,6 +94,10 @@
     if (binder.dataset.editable === "custom") setupSlotDialog(binder);
   });
 
+  // O bolso é um link para a página da carta; o clique comum abre ali mesmo, e Ctrl/Shift/meio abrem outra aba.
+  const pocketClick = (e) =>
+    e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ? null : e.target.closest("[data-pocket-open]")?.closest(".pocket");
+
   // Fichário personalizado: clicar na carta abre "ver carta" / "tirar do fichário".
   function setupSlotDialog(binder) {
     const dialog = document.querySelector("[data-slot-dialog]");
@@ -100,8 +112,8 @@
     binder.editPocket = openSlot;
     binder.editLabel = "Opções da carta";
     binder.addEventListener("click", (e) => {
-      const pocket = e.target.closest(".pocket");
-      if (pocket && !(pocket.classList.contains("owned") && pocket.dataset.imgLarge)) openSlot(pocket);
+      const pocket = pocketClick(e);
+      if (pocket && !(pocket.classList.contains("owned") && pocket.dataset.imgLarge)) { e.preventDefault(); openSlot(pocket); }
     });
   }
 
@@ -113,12 +125,15 @@
     const error = dialog.querySelector("[data-qty-error]");
     const detail = dialog.querySelector("[data-qty-detail]");
     const count = document.querySelector("[data-owned-count]");
+    const missing = document.querySelectorAll("[data-missing-count]");
     const bar = document.querySelector("[data-owned-bar]");
+    const numbers = document.querySelector("[data-numbers]");
+    const copyMissing = document.querySelector("[data-copy-missing]");
+    const before = new Map(); // bolsos alterados desde a última vez que o álbum ficou à vista: quantidades de antes
     let current = null;
 
     const openQty = (pocket) => {
       current = pocket;
-      dialog.dataset.currentCard = pocket.dataset.cardId;
       title.textContent = pocket.dataset.cardName;
       detail.href = "/cartas/" + encodeURIComponent(pocket.dataset.cardId);
       form.elements.normal.value = pocket.dataset.normal;
@@ -132,8 +147,8 @@
     binder.editPocket = openQty;
     binder.editLabel = "Editar quantidades";
     binder.addEventListener("click", (e) => {
-      const pocket = e.target.closest(".pocket");
-      if (pocket && !pocket.dataset.imgLarge) openQty(pocket);
+      const pocket = pocketClick(e);
+      if (pocket && !pocket.dataset.imgLarge) { e.preventDefault(); openQty(pocket); }
     });
     dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
 
@@ -149,6 +164,7 @@
       try {
         await saveQty(current, body);
         dialog.close();
+        paste();
       } catch (err) {
         error.textContent = err.message;
         error.hidden = false;
@@ -156,26 +172,62 @@
     });
     // Grava as quantidades de um bolso e atualiza o fichário (usado também na carta ampliada).
     async function saveQty(pocket, body) {
-        const current = pocket;
-        const result = await postJson("/api/me/cards/" + encodeURIComponent(current.dataset.cardId), body);
-        current.dataset.normal = String(result.normal);
-        current.dataset.foil = String(result.foil);
-        current.dataset.reverse = String(result.reverse);
-        const owned = result.quantity > 0;
-        current.dataset.state = owned ? "owned" : "missing";
-        current.classList.toggle("owned", owned);
-        current.classList.toggle("missing", !owned);
-        const qty = current.querySelector(".pocket-qty");
-        qty.textContent = "×" + result.quantity;
-        qty.hidden = !owned;
-        if (count && bar) {
-          const total = pockets.filter((p) => p.dataset.state === "owned").length;
-          count.textContent = `${total}/${pockets.length}`;
-          bar.value = total;
-        }
-        binder.render();
-        return result;
+      const ds = pocket.dataset;
+      const old = { normal: Number(ds.normal), foil: Number(ds.foil), reverse: Number(ds.reverse) };
+      const result = await postJson("/api/me/cards/" + encodeURIComponent(ds.cardId), body);
+      if (!before.has(pocket)) before.set(pocket, old);
+      ds.normal = String(result.normal);
+      ds.foil = String(result.foil);
+      ds.reverse = String(result.reverse);
+      const owned = result.quantity > 0;
+      ds.state = owned ? "owned" : "missing";
+      pocket.classList.toggle("owned", owned);
+      pocket.classList.toggle("missing", !owned);
+      const qty = pocket.querySelector(".pocket-qty");
+      qty.textContent = "×" + result.quantity;
+      qty.hidden = result.quantity < 2;
+      paintNumber(ds.cardId, owned);
+      const total = pockets.filter((p) => p.dataset.state === "owned").length;
+      if (count) count.textContent = String(total);
+      if (bar) bar.value = total;
+      missing.forEach((m) => { m.textContent = String(pockets.length - total); });
+      if (copyMissing) copyMissing.disabled = total === pockets.length;
+      binder.render();
+      return result;
     }
+    function paintNumber(cardId, owned) {
+      const li = numbers?.querySelector(`[data-number-of="${CSS.escape(cardId)}"]`);
+      if (!li) return;
+      li.classList.toggle("f", !owned);
+      li.querySelector(".sr")?.remove();
+      if (!owned) li.append(el("span", "sr", "falta"));
+    }
+    // Quando o álbum volta a aparecer, as cartas novas são coladas, e o aviso deixa desfazer.
+    function paste() {
+      const added = [...before].filter(([p, old]) => old.normal + old.foil + old.reverse === 0 && copies(p) > 0);
+      before.clear();
+      if (added.length === 0) return;
+      for (const [pocket] of added) {
+        const card = pocket.querySelector(".figu");
+        card.classList.add("colou");
+        card.addEventListener("animationend", () => card.classList.remove("colou"), { once: true });
+      }
+      const text = added.length === 1 ? `${added[0][0].dataset.cardName} colada no álbum` : `${added.length} cartas coladas no álbum`;
+      toast(text, null, null, {
+        label: "Desfazer",
+        run: async () => {
+          try {
+            for (const [pocket, old] of added) await saveQty(pocket, old);
+          } catch (err) { toast("Não deu para desfazer", err.message); }
+          before.clear();
+        },
+      });
+    }
+    document.addEventListener("fichario:zoom-fechou", paste);
+    copyMissing?.addEventListener("click", () => {
+      const list = Array.from(numbers.querySelectorAll(".f > span:first-child"), (n) => n.textContent).join(", ");
+      copy(`${copyMissing.dataset.copyMissing} ${list}`, copyMissing);
+    });
     binder.saveQty = saveQty;
   }
 
@@ -195,6 +247,7 @@
         if (!/^\/[bf]\/[a-z0-9-]{3,40}$/.test(result.path)) throw new Error("Resposta inesperada.");
         url.value = result.isPublic ? new URL(result.path, window.location.origin).href : "";
         row.hidden = !result.isPublic;
+        share.querySelector("[data-copy]").hidden = !result.isPublic;
       } catch (err) {
         toggle.checked = !toggle.checked;
         error.textContent = err.message;
@@ -216,13 +269,12 @@
       button.textContent = "Copiado!";
       setTimeout(() => { button.textContent = original; }, 1600);
     } catch {
-      window.prompt("Copie o link:", text);
+      window.prompt("Copie o texto:", text);
     }
   }
 
   // ---------- Adicionar cartas (busca) ----------
   document.querySelectorAll("[data-add-card]").forEach((card) => {
-    const total = card.querySelector("[data-total]");
     const error = card.querySelector("[data-add-error]");
     card.querySelectorAll("[data-variant]").forEach((btn) => btn.addEventListener("click", async () => {
       const buttons = card.querySelectorAll("[data-variant]");
@@ -232,11 +284,11 @@
       try {
         const result = await postJson(`/api/me/cards/${encodeURIComponent(card.dataset.addCard)}/adjust`,
           { variant: btn.dataset.variant, delta: 1 });
-        card.querySelector('[data-count="Normal"]').textContent = String(result.normal);
-        card.querySelector('[data-count="Foil"]').textContent = String(result.foil);
-        card.querySelector('[data-count="Reverse"]').textContent = String(result.reverse);
-        total.textContent = "×" + result.quantity;
-        total.hidden = result.quantity === 0;
+        for (const [variant, n] of [["Normal", result.normal], ["Foil", result.foil], ["Reverse", result.reverse]]) {
+          const output = card.querySelector(`[data-count="${variant}"]`);
+          output.textContent = String(n);
+          output.closest("button").classList.toggle("tem", n > 0);
+        }
         // Carta sem preço: o servidor já pediu à Liga; o valor chega pelo aviso "price" em tempo real.
         if (card.dataset.hasPrice !== "true" && result.quantity > 0) {
           card.querySelector("[data-add-price]").textContent = "Buscando o preço na Liga…";
@@ -318,6 +370,17 @@
     downOutside = null;
   });
 
+  // ---------- Menu da conta: fecha com Esc ou ao clicar fora ----------
+  const menu = document.querySelector("[data-menu]");
+  if (menu) {
+    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+    menu.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    });
+  }
+
   // ---------- Diálogos simples e confirmações ----------
   document.querySelectorAll("[data-open-dialog]").forEach((btn) => btn.addEventListener("click", () => {
     const dialog = document.querySelector(btn.dataset.openDialog);
@@ -363,7 +426,7 @@
       }
       count.textContent = n === 0 ? "Nenhuma selecionada" : n === 1 ? "1 selecionada" : `${n} selecionadas`;
       submit.disabled = n === 0;
-      submit.textContent = n > 1 ? `Adicionar ${n}` : "Adicionar";
+      submit.textContent = n > 1 ? `Pôr ${n} no fichário` : "Pôr no fichário";
     };
     form.addEventListener("change", update);
     search?.addEventListener("input", () => {
@@ -493,12 +556,20 @@
     return n;
   };
 
-  const toast = (title, body, href) => {
+  const toast = (title, body, href, action) => {
     if (!toasts) return;
     const t = el(href ? "a" : "div", "toast");
     if (href) t.href = href;
-    t.append(el("strong", null, title));
-    if (body) t.append(el("span", null, body));
+    const text = el("div");
+    text.append(el("strong", null, title));
+    if (body) text.append(el("span", null, body));
+    t.append(text);
+    if (action) {
+      const run = el("button", null, action.label);
+      run.type = "button";
+      run.addEventListener("click", () => { t.remove(); action.run(); });
+      t.append(run);
+    }
     const close = el("button", "toast-close", "×");
     close.type = "button";
     close.setAttribute("aria-label", "Fechar aviso");
@@ -696,7 +767,7 @@
   }
 
   // ---------- Foil que segue o mouse ----------
-  function trackFoil(el, tilt) {
+  function trackFoil(el) {
     el.addEventListener("pointermove", (e) => {
       const r = el.getBoundingClientRect();
       const x = Math.round((e.clientX - r.left) / r.width * 100);
@@ -705,9 +776,7 @@
       el.style.setProperty("--mx", x + "%");
       el.style.setProperty("--my", y + "%");
       el.style.animationPlayState = "paused";
-      if (tilt) {
-        el.style.transform = `perspective(1000px) rotateX(${((y - 50) / -5).toFixed(1)}deg) rotateY(${((x - 50) / 4).toFixed(1)}deg)`;
-      }
+      el.style.transform = `perspective(1000px) rotateX(${((y - 50) / -5).toFixed(1)}deg) rotateY(${((x - 50) / 4).toFixed(1)}deg)`;
     });
     el.addEventListener("pointerleave", () => {
       el.style.removeProperty("--mx");
@@ -716,8 +785,6 @@
       el.style.animationPlayState = "";
     });
   }
-  document.querySelectorAll(".card-art [data-foil]").forEach((el) => trackFoil(el, true));
-  document.querySelectorAll(".hero-fan [data-foil]").forEach((el) => trackFoil(el, false));
 
   // ---------- Carta ampliada (tela inteira) ----------
   const zoom = (() => {
@@ -831,7 +898,7 @@
     body.append(stage, info);
     root.append(close, body);
     document.body.append(root);
-    trackFoil(card, true);
+    trackFoil(card);
 
     let list = [];
     let index = 0;
@@ -881,6 +948,7 @@
       root.hidden = true;
       document.body.classList.remove("zoom-open");
       returnFocus?.focus?.();
+      document.dispatchEvent(new CustomEvent("fichario:zoom-fechou"));
     }
     close.addEventListener("click", hide);
     root.addEventListener("click", (e) => { if (e.target === root || e.target === body) hide(); });
@@ -916,7 +984,7 @@
     return () => {
       const ds = pocket.dataset;
       const editable = binder.dataset.editable === "quantities";
-      const owner = editable ? Number(ds.normal) + Number(ds.foil) + Number(ds.reverse) : 0;
+      const owner = editable ? copies(pocket) : 0;
       const viewer = Number(ds.viewerQty || 0);
       return {
         img: ds.imgLarge, name: ds.cardName, rarity: ds.rarity, logo: binder.dataset.setLogo,
@@ -934,41 +1002,17 @@
     // No seu fichário de coleção, as que faltam também abrem ampliadas (para somar cópias ali).
     const sel = () => (binder.dataset.editable === "quantities" ? ".pocket" : ".pocket.owned");
     const pockets = () => Array.from(binder.querySelectorAll(sel())).filter((p) => p.dataset.imgLarge);
-    if (binder.dataset.zoom === "true") {
-      const prepare = () => pockets().forEach((p) => {
-        p.tabIndex = 0;
-        p.setAttribute("role", "button");
-        p.setAttribute("aria-label", `Ampliar ${p.dataset.cardName}`);
-      });
-      prepare();
-      const openPocket = (pocket) => {
-        const items = pockets();
-        const i = items.indexOf(pocket);
-        if (i >= 0) zoom.openAt(items.map((p) => pocketData(p, binder)), i, pocket);
-      };
-      binder.addEventListener("click", (e) => {
-        const pocket = e.target.closest(sel());
-        if (pocket && pocket.dataset.imgLarge) openPocket(pocket);
-      });
-      binder.addEventListener("keydown", (e) => {
-        const pocket = e.target.closest?.(sel());
-        if (pocket && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPocket(pocket); }
-      });
-    }
+    binder.addEventListener("click", (e) => {
+      const pocket = pocketClick(e);
+      if (binder.dataset.zoom !== "true" || !pocket?.matches(sel()) || !pocket.dataset.imgLarge) return;
+      e.preventDefault();
+      const items = pockets();
+      zoom.openAt(items.map((p) => pocketData(p, binder)), items.indexOf(pocket), pocket.querySelector("[data-pocket-open]"));
+    });
   });
-  // "Ampliar" nos diálogos de quantidade e do fichário personalizado.
-  document.querySelectorAll("[data-zoom-current]").forEach((button) => button.addEventListener("click", () => {
-    const dialog = button.closest("dialog");
-    const id = dialog.querySelector("[data-slot-card]")?.value || dialog.dataset.currentCard;
-    const binder = document.querySelector("[data-binder]");
-    const pocket = binder?.querySelector(`.pocket[data-card-id="${CSS.escape(id || "")}"]`);
-    if (!pocket || !pocket.dataset.imgLarge) return;
-    dialog.close();
-    zoom.openAt([pocketData(pocket, binder)], 0, pocket);
-  }));
-  // Cartas soltas (início, página da carta): data-* no próprio elemento.
+  // Cartas soltas (início, busca, página da carta): data-* no próprio elemento.
   document.querySelectorAll("[data-zoom-card]").forEach((el) => el.addEventListener("click", () => {
-    const scope = el.closest(".top-cards, .hero-fan") || el.parentElement;
+    const scope = el.closest("[data-zoom-group]") || el.parentElement;
     const group = Array.from(scope.querySelectorAll("[data-zoom-card]"));
     const items = group.map((g) => () => ({
       img: g.dataset.imgLarge, name: g.dataset.cardName, rarity: g.dataset.rarity, where: g.dataset.where,

@@ -1,5 +1,6 @@
 @model AdminDashboardViewModel
 @{
+    ViewData["Lisa"] = true;
     ViewData["Title"] = "Admin";
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     string Ago(DateTimeOffset? d)
@@ -14,139 +15,131 @@
     string JobName(string n) => n switch { "import-set" => "Importar coleção", "update-prices" => "Atualizar preços", "import-obsidian" => "Importar do Obsidian", _ => n };
     string JobState(string s) => s switch { "running" => "Rodando", "completed" => "Concluído", "failed" => "Falhou", _ => s };
 }
-<div class="wrap admin">
-    <aside class="admin-side">
-        <p class="eyebrow">Administração</p>
-        <nav>
-            <a class="is-active" href="/admin">Visão geral</a>
-            <a href="#usuarios">Usuários</a>
-            <a href="#colecoes">Coleções</a>
-            <a href="#tarefas">Tarefas</a>
-        </nav>
-    </aside>
-    <div class="admin-main">
-        <div class="kpis">
-            <div class="kpi"><span>Usuários ativos</span><strong>@Model.Users.Count(u => u.Active)</strong></div>
-            <div class="kpi"><span>Cartas no catálogo</span><strong>@Model.TotalCards.ToString("N0", brl)</strong></div>
-            <div class="kpi"><span>Fichários públicos</span><strong>@Model.PublicBinders</strong></div>
-            <div class="kpi"><span>Coleções</span><strong>@Model.Sets.Count</strong></div>
-            <a class="kpi kpi-link @(Model.OpenReports > 0 ? "is-alert" : null)" href="/admin/denuncias"><span>Denúncias abertas</span><strong>@Model.OpenReports</strong></a>
+<div class="w adm">
+    <partial name="_Nav" model="@("Visão geral")" />
+    <div class="corpo">
+        <h1>Visão geral</h1>
+        <div class="fatos">
+            <div><strong>@Model.Users.Count(u => u.Active)</strong><span>usuários ativos</span></div>
+            <div><strong>@Model.TotalCards.ToString("N0", brl)</strong><span>cartas no catálogo</span></div>
+            <div><strong>@Model.Sets.Count</strong><span>coleções</span></div>
+            <div><strong>@Model.PublicBinders</strong><span>fichários públicos</span></div>
+            <a class="kpi-link @(Model.OpenReports > 0 ? "is-alert" : null)" href="/admin/denuncias"><strong>@Model.OpenReports</strong><span>denúncias abertas</span></a>
         </div>
 
-        <section class="panel" id="usuarios">
-            <div class="panel-head">
+        <section class="folha" id="usuarios">
+            <div class="cab">
                 <h2>Usuários</h2>
-                <label class="search small"><span class="sr-only">Filtrar usuários</span><input type="search" placeholder="Filtrar…" data-table-filter="#users-table" maxlength="60"></label>
+                <label class="busca">
+                    <span class="sr">Filtrar usuários</span>
+                    <svg class="i" aria-hidden="true"><use href="/app/icones.svg#lupa"></use></svg>
+                    <input type="search" placeholder="Filtrar usuários…" data-table-filter="#users-table" maxlength="60">
+                </label>
             </div>
-            <div class="table-scroll">
-            <table class="data-table" id="users-table">
-                <thead><tr><th>Usuário</th><th>Papel</th><th class="num">Cartas</th><th class="num">Públicos</th><th>Último acesso</th><th>Status</th><th class="num"><span class="sr-only">Ações</span></th></tr></thead>
-                <tbody>
-                @foreach (var u in Model.Users)
-                {
-                    <tr>
-                        <td>
-                            <span class="card-cell">
-                                <span class="avatar">@ClaimsPrincipalExtensions.Initials(u.DisplayName)</span>
-                                <span class="user-cell"><strong>@u.DisplayName</strong><span class="mono muted">@u.MaskedEmail</span></span>
-                            </span>
-                        </td>
-                        <td><span class="pill @(u.IsAdmin ? "pill-accent" : "")">@(u.IsAdmin ? "Admin" : "Usuário")</span></td>
-                        <td class="num">@u.Cards.ToString("N0", brl)</td>
-                        <td class="num">@u.Binders</td>
-                        <td class="nowrap">@Ago(u.LastLoginAt)</td>
-                        <td class="nowrap"><span class="dot @(u.Active ? "ok" : "off")"></span>@(u.Active ? "Ativo" : "Banido")</td>
-                        <td class="actions-cell">
-                            <div class="row-actions">
-                            <a class="btn btn-ghost btn-sm" href="/admin/usuarios/@u.Id">Gerenciar</a>
-                            @if (u.Id != Model.CurrentUserId)
-                            {
-                                <form method="post" action="/admin/usuarios/@u.Id/status" class="inline"
-                                      data-confirm="@(u.Active ? $"Banir {u.DisplayName}? As sessões dele caem na hora." : $"Desbanir {u.DisplayName}?")">
-                                    <input type="hidden" name="active" value="@(u.Active ? "false" : "true")">
-                                    <button type="submit" class="btn btn-sm @(u.Active ? "btn-danger" : "btn-ghost")">@(u.Active ? "Banir" : "Desbanir")</button>
-                                </form>
-                            }
-                            </div>
-                        </td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+            <div class="rola">
+                <table class="cartao" id="users-table">
+                    <thead><tr><th>Usuário</th><th>Papel</th><th class="d">Cartas</th><th class="d">Públicos</th><th>Último acesso</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead>
+                    <tbody>
+                    @foreach (var u in Model.Users)
+                    {
+                        <tr>
+                            <td><span class="pess"><span class="ini" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(u.DisplayName)</span><span class="quebra"><b>@u.DisplayName</b><small>@u.MaskedEmail</small></span></span></td>
+                            <td>@(u.IsAdmin ? "Admin" : "Usuário")</td>
+                            <td class="d" data-r="Cartas">@u.Cards.ToString("N0", brl)</td>
+                            <td class="d" data-r="Públicos">@u.Binders</td>
+                            <td data-r="Acesso">@Ago(u.LastLoginAt)</td>
+                            <td><span class="selo @(u.Active ? "ok" : "nao")">@(u.Active ? "Ativo" : "Banido")</span></td>
+                            <td class="d fim-l">
+                                <div class="bts">
+                                    <a class="bt vaz min" href="/admin/usuarios/@u.Id">Gerenciar</a>
+                                    @if (u.Id != Model.CurrentUserId)
+                                    {
+                                        <form method="post" action="/admin/usuarios/@u.Id/status"
+                                              data-confirm="@(u.Active ? $"Banir {u.DisplayName}? As sessões dessa conta caem na hora." : $"Desbanir {u.DisplayName}?")">
+                                            <input type="hidden" name="active" value="@(u.Active ? "false" : "true")">
+                                            <button type="submit" class="bt min @(u.Active ? "per" : "vaz")">@(u.Active ? "Banir" : "Desbanir")</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
             </div>
         </section>
 
-        <section class="panel theme-panel" id="tema">
-            <div class="panel-head">
+        <section class="folha" id="tema">
+            <div class="cab">
                 <h2>Tema do site</h2>
-                <span class="muted tiny">Hoje pelo calendário: @(Model.ThemeToday?.Name ?? "nenhum (visual padrão)")</span>
+                <span class="sec">Hoje, pelo calendário: @(Model.ThemeToday?.Name ?? "nenhum")</span>
             </div>
-            <form method="post" action="/admin/tema" class="theme-form">
-                <label class="theme-option">
-                    <input type="radio" name="value" value="auto" @(Model.ThemeSetting == "auto" ? "checked" : null)>
-                    <span><strong>Automático</strong><small>Muda sozinho pelas datas abaixo</small></span>
-                </label>
-                @foreach (var t in PokemonNotionApi.Services.SeasonalThemeService.All)
-                {
-                    <label class="theme-option" data-theme-swatch="@t.Id">
-                        <input type="radio" name="value" value="@t.Id" @(Model.ThemeSetting == t.Id ? "checked" : null)>
-                        <span><strong>@t.Name</strong><small>@t.Period · <a href="/?tema=@t.Id" target="_blank" rel="noopener">ver prévia</a></small></span>
+            <form method="post" action="/admin/tema" class="campos">
+                <div class="ops">
+                    <label class="op">
+                        <input type="radio" name="value" value="auto" @(Model.ThemeSetting == "auto" ? "checked" : null)>
+                        <span><b>Automático</b><small>Muda sozinho pelas datas abaixo</small></span>
                     </label>
-                }
-                <label class="theme-option">
-                    <input type="radio" name="value" value="none" @(Model.ThemeSetting == "none" ? "checked" : null)>
-                    <span><strong>Sem tema</strong><small>Sempre o visual padrão</small></span>
-                </label>
-                <div class="theme-actions"><button type="submit" class="btn btn-primary btn-sm">Salvar tema</button></div>
+                    @foreach (var t in PokemonNotionApi.Services.SeasonalThemeService.All)
+                    {
+                        <label class="op">
+                            <input type="radio" name="value" value="@t.Id" @(Model.ThemeSetting == t.Id ? "checked" : null)>
+                            <span><b>@t.Name</b><small>@t.Period · <a href="/?tema=@t.Id" target="_blank" rel="noopener">ver prévia</a></small></span>
+                        </label>
+                    }
+                    <label class="op">
+                        <input type="radio" name="value" value="none" @(Model.ThemeSetting == "none" ? "checked" : null)>
+                        <span><b>Sem tema</b><small>Sempre o visual padrão</small></span>
+                    </label>
+                </div>
+                <div class="bts"><button type="submit" class="bt min">Salvar tema</button></div>
             </form>
         </section>
 
-        <div class="admin-cols">
-            <section class="panel" id="colecoes">
-                <div class="panel-head"><h2>Coleções</h2></div>
-                <form method="post" action="/admin/colecoes/importar" class="import-form">
-                    <label class="sr-only" for="setId">Código da coleção</label>
-                    <input id="setId" name="setId" placeholder="Código da TCGdex, ex.: sv03.5" pattern="[a-z0-9][a-z0-9.\-]{0,19}" maxlength="20" required autocomplete="off">
-                    <button type="submit" class="btn btn-primary btn-sm">Importar</button>
+        <div class="duas">
+            <section class="folha" id="colecoes">
+                <div class="cab"><h2>Coleções</h2></div>
+                <form method="post" action="/admin/colecoes/importar" class="ferr">
+                    <label class="busca">
+                        <span class="sr">Código da coleção</span>
+                        <input name="setId" placeholder="Código, como sv03.5" pattern="[a-z0-9][a-z0-9.\-]{0,19}" maxlength="20" required autocomplete="off">
+                    </label>
+                    <button type="submit" class="bt min">Importar</button>
                 </form>
-                <ul class="set-list">
+                <ul class="lista alta" tabindex="0" aria-label="Coleções importadas">
                     @foreach (var s in Model.Sets)
                     {
                         <li>
-                            @if (s.Set.SymbolUrl is { } sym) { <img src="@sym" alt="" width="20" height="20" loading="lazy"> }
-                            <span class="grow"><strong>@s.Set.Name</strong><span class="muted">@s.Set.Total cartas · @s.Set.Id</span></span>
-                            <span class="muted">@s.Set.ReleaseDate?.ToString("dd/MM/yyyy")</span>
+                            <span><b>@s.Set.Name</b><small>@s.Set.Total cartas, @s.Set.Id</small></span>
+                            <span class="sec num">@s.Set.ReleaseDate?.ToString("dd/MM/yyyy")</span>
                         </li>
                     }
                     @if (Model.Sets.Count == 0)
                     {
-                        <li class="muted">Nenhuma coleção importada.</li>
+                        <li class="sec">Nenhuma coleção importada.</li>
                     }
                 </ul>
             </section>
-            <section class="panel" id="tarefas">
-                <div class="panel-head">
-                    <h2>Tarefas</h2>
-                    <div class="panel-actions">
-                        @if (Model.ObsidianImportEnabled)
-                        {
-                            <form method="post" action="/admin/obsidian/importar"><button type="submit" class="btn btn-primary btn-sm">Importar minhas cartas do Obsidian</button></form>
-                        }
-                        <form method="post" action="/admin/precos/atualizar"><button type="submit" class="btn btn-ghost btn-sm">Atualizar preços agora</button></form>
-                    </div>
+            <section class="folha" id="tarefas">
+                <div class="cab"><h2>Tarefas</h2></div>
+                <div class="ferr">
+                    @if (Model.ObsidianImportEnabled)
+                    {
+                        <form method="post" action="/admin/obsidian/importar"><button type="submit" class="bt min">Importar minhas cartas do Obsidian</button></form>
+                    }
+                    <form method="post" action="/admin/precos/atualizar"><button type="submit" class="bt vaz min">Atualizar preços agora</button></form>
                 </div>
-                <ul class="job-list" data-jobs>
+                <ul class="lista" data-jobs>
                     @foreach (var j in Model.Jobs)
                     {
-                        <li class="@(j.State == "failed" ? "fail" : j.State == "running" ? "run" : "ok")" data-job-id="@(j.State == "running" ? j.Id : null)">
-                            <span class="dot"></span>
-                            <span class="grow"><strong>@JobName(j.Name)</strong><span class="muted" data-job-message>@(j.Message ?? JobState(j.State))</span></span>
-                            <span class="muted">@Ago(j.StartedAt)@(j.Percent is { } p && j.State == "running" ? $" · {p}%" : "")</span>
+                        <li data-job-id="@(j.State == "running" ? j.Id : null)">
+                            <span><b>@JobName(j.Name)</b><small data-job-message>@(j.Message ?? JobState(j.State))</small><small>@Ago(j.StartedAt)</small></span>
+                            <span class="selo @(j.State == "failed" ? "nao" : j.State == "running" ? "at" : "ok")">@JobState(j.State)@(j.Percent is { } p && j.State == "running" ? $", {p}%" : "")</span>
                         </li>
                     }
                     @if (Model.Jobs.Count == 0)
                     {
-                        <li class="muted">Nenhuma tarefa desde que o servidor subiu. A atualização automática roda uma vez por dia e o resultado vai para o Log API no Obsidian.</li>
+                        <li class="sec">Nenhuma tarefa desde que o servidor subiu. A atualização automática roda uma vez por dia e o resultado vai para o Log API no Obsidian.</li>
                     }
                 </ul>
             </section>

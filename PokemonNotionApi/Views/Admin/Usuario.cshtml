@@ -1,105 +1,90 @@
 @model AdminUserViewModel
 @{
+    ViewData["Lisa"] = true;
     ViewData["Title"] = Model.User.DisplayName;
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     var all = Model.BySet.SelectMany(g => g).ToList();
 }
-<section class="wrap page-head">
-    <a class="back-inline" href="/admin">← Admin</a>
-    <div class="binder-title">
-        <span class="avatar avatar-lg" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(Model.User.DisplayName)</span>
-        <div>
-            <p class="eyebrow">@(Model.User.IsAdmin ? "Admin" : "Usuário") · @Model.User.MaskedEmail</p>
-            <h1>@Model.User.DisplayName</h1>
-            <p class="muted">@all.Sum(c => c.Quantity).ToString("N0", brl) cartas · @all.Count distintas · @all.Sum(c => c.Value).ToString("C", brl)</p>
+<div class="w adm">
+    <partial name="_Nav" model="@("Usuários")" />
+    <div class="corpo">
+        <div class="cab">
+            <span class="pess"><span class="ini" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(Model.User.DisplayName)</span><h1 class="quebra">@Model.User.DisplayName</h1></span>
+            <span class="selo @(Model.User.Active ? "ok" : "nao")">@(Model.User.Active ? "Conta ativa" : "Conta banida")</span>
         </div>
-    </div>
-</section>
-
-<section class="wrap section">
-    <div class="admin-cols">
-        <section class="panel">
-            <div class="panel-head"><h2>Sessões ativas</h2><span class="muted tiny">@Model.Sessions.Count</span></div>
-            @if (Model.Sessions.Count == 0)
-            {
-                <p class="empty panel-empty">Nenhuma sessão ativa.</p>
-            }
-            else
-            {
-                <div class="table-scroll">
-                <table class="data-table">
-                    <thead><tr><th>Aparelho</th><th>Rede</th><th>Entrou</th><th>Último uso</th></tr></thead>
-                    <tbody>
-                    @foreach (var session in Model.Sessions)
-                    {
-                        <tr>
-                            <td>@session.Device</td>
-                            <td class="mono">@session.IpPrefix</td>
-                            <td>@session.CreatedAt.ToLocalTime().ToString("dd/MM HH:mm", brl)</td>
-                            <td>@session.LastSeenAt.ToLocalTime().ToString("dd/MM HH:mm", brl)</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-                </div>
-                <form method="post" action="/admin/usuarios/@Model.User.Id/sessoes/encerrar" class="panel-foot"
-                      data-confirm="Encerrar todas as sessões de @Model.User.DisplayName? Ele precisará entrar de novo.">
-                    <button type="submit" class="btn btn-ghost btn-sm">Encerrar todas as sessões</button>
-                </form>
-            }
-        </section>
-
-        <section class="panel">
-            <div class="panel-head"><h2>Conta</h2><span class="pill @(Model.User.Active ? null : "pill-danger")">@(Model.User.Active ? "Ativa" : "Banida")</span></div>
-            @if (Model.ProtectedReason is { } reason)
-            {
-                <p class="muted panel-text">Esta é @reason: não pode ser banida nem excluída.</p>
-            }
-            else
-            {
-                <p class="muted panel-text"><strong>Banir</strong> tira o acesso na hora e esconde os fichários públicos, mas guarda os dados (dá para desbanir). <strong>Excluir</strong> apaga a conta e tudo dela, sem volta.</p>
-                <div class="panel-foot actions">
-                    <form method="post" action="/admin/usuarios/@Model.User.Id/status" class="inline"
-                          data-confirm="@(Model.User.Active ? $"Banir {Model.User.DisplayName}?" : $"Desbanir {Model.User.DisplayName}?")">
-                        <input type="hidden" name="active" value="@(Model.User.Active ? "false" : "true")">
-                        <button type="submit" class="btn btn-sm @(Model.User.Active ? "btn-danger" : "btn-ghost")">@(Model.User.Active ? "Banir" : "Desbanir")</button>
-                    </form>
-                    <form method="post" action="/admin/usuarios/@Model.User.Id/excluir" class="inline"
-                          data-confirm="Excluir @Model.User.DisplayName para sempre? Cartas, fichários, avaliações e convites dele serão apagados. Não tem volta.">
-                        <button type="submit" class="btn btn-sm btn-danger">Excluir conta</button>
-                    </form>
-                </div>
-            }
-        </section>
-    </div>
-</section>
-@if (Model.BySet.Count == 0)
-{
-    <section class="wrap section"><p class="empty">Este usuário ainda não marcou cartas.</p></section>
-}
-@foreach (var g in Model.BySet)
-{
-    <section class="wrap section">
-        <div class="section-head">
-            <h2>@if (g.Key.LogoUrl is { } logo) { <img class="inline-logo" src="@logo" alt=""> } @g.Key.Name <span class="muted">· @g.Count()/@g.Key.Total</span></h2>
-        </div>
-        <div class="table-card">
-            <table class="data-table">
-                <thead><tr><th>Carta</th><th>Raridade</th><th class="num">Normal</th><th class="num">Foil</th><th class="num">Reverse</th><th class="num">Total</th></tr></thead>
-                <tbody>
-                @foreach (var c in g)
+        <p class="sec num">@(Model.User.IsAdmin ? "Admin" : "Usuário"), @Model.User.MaskedEmail. @all.Sum(c => c.Quantity).ToString("N0", brl) cartas, @all.Count diferentes, valor de @all.Sum(c => c.Value).ToString("C", brl).</p>
+        <div class="duas">
+            <section class="folha">
+                <div class="cab"><h2>Sessões ativas</h2><span class="sec">@Model.Sessions.Count</span></div>
+                @if (Model.Sessions.Count == 0)
                 {
-                    <tr>
-                        <td><span class="card-cell">@if (c.Card.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy" width="36" height="50"> }<span><strong>@c.Card.Name</strong><span class="muted">#@c.Card.Number</span></span></span></td>
-                        <td>@if (c.Card.Rarity is { } r) { <span class="pill">@r</span> }</td>
-                        <td class="num">@c.Normal</td>
-                        <td class="num">@c.Foil</td>
-                        <td class="num">@c.ReverseFoil</td>
-                        <td class="num strong">@c.Value.ToString("C", brl)</td>
-                    </tr>
+                    <p>Nenhuma sessão ativa.</p>
                 }
-                </tbody>
-            </table>
+                else
+                {
+                    <ul class="lista">
+                        @foreach (var session in Model.Sessions)
+                        {
+                            <li><span><b>@session.Device</b><small>Rede @session.IpPrefix, entrou em @session.CreatedAt.ToLocalTime().ToString("dd/MM 'às' HH:mm", brl), último uso em @session.LastSeenAt.ToLocalTime().ToString("dd/MM 'às' HH:mm", brl)</small></span></li>
+                        }
+                    </ul>
+                    <form method="post" action="/admin/usuarios/@Model.User.Id/sessoes/encerrar" class="nota-pe"
+                          data-confirm="Encerrar todas as sessões de @Model.User.DisplayName? Vai ser preciso entrar de novo.">
+                        <button type="submit" class="bt vaz min">Encerrar todas as sessões</button>
+                    </form>
+                }
+            </section>
+            <section class="folha">
+                <div class="cab"><h2>Banir ou excluir</h2></div>
+                @if (Model.ProtectedReason is { } reason)
+                {
+                    <p>Esta é @reason: não pode ser banida nem excluída.</p>
+                }
+                else
+                {
+                    <p><b>Banir</b> tira o acesso na hora e esconde os fichários públicos, mas guarda os dados. Dá para desfazer.</p>
+                    <p><b>Excluir</b> apaga a conta e tudo dela, sem volta.</p>
+                    <div class="bts">
+                        <form method="post" action="/admin/usuarios/@Model.User.Id/status"
+                              data-confirm="@(Model.User.Active ? $"Banir {Model.User.DisplayName}?" : $"Desbanir {Model.User.DisplayName}?")">
+                            <input type="hidden" name="active" value="@(Model.User.Active ? "false" : "true")">
+                            <button type="submit" class="bt min @(Model.User.Active ? "per" : "vaz")">@(Model.User.Active ? "Banir" : "Desbanir")</button>
+                        </form>
+                        <form method="post" action="/admin/usuarios/@Model.User.Id/excluir"
+                              data-confirm="Excluir @Model.User.DisplayName para sempre? Cartas, fichários, avaliações e convites dele serão apagados. Não tem volta.">
+                            <button type="submit" class="bt per min">Excluir conta</button>
+                        </form>
+                    </div>
+                }
+            </section>
         </div>
-    </section>
-}
+        @if (Model.BySet.Count == 0)
+        {
+            <p class="vazio">Este usuário ainda não marcou cartas.</p>
+        }
+        @foreach (var g in Model.BySet)
+        {
+            <section class="folha">
+                <div class="cab"><h2>@g.Key.Name, @g.Count() de @g.Key.Total</h2></div>
+                <div class="rola">
+                    <table class="cartao">
+                        <thead><tr><th>Carta</th><th>Raridade</th><th class="d">Normal</th><th class="d">Foil</th><th class="d">Reverse</th><th class="d">Total</th></tr></thead>
+                        <tbody>
+                        @foreach (var c in g)
+                        {
+                            <tr>
+                                <td><span class="mini">@if (c.Card.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy" width="42" height="58"> }<span><b>@c.Card.Name</b><small>Número @c.Card.Number</small></span></span></td>
+                                <td>@c.Card.Rarity</td>
+                                <td class="d" data-r="Normal">@c.Normal</td>
+                                <td class="d" data-r="Foil">@c.Foil</td>
+                                <td class="d" data-r="Reverse">@c.ReverseFoil</td>
+                                <td class="d fim-l"><b>@c.Value.ToString("C", brl)</b></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    </div>
+</div>

@@ -73,7 +73,18 @@ public sealed record PricingTarget(string CardId, string Name, string Number, in
 
 public sealed record CustomBinder(
     Guid Id, Guid OwnerId, string Name, string? Description, string Slug, bool IsPublic, int Views,
-    int CardCount, string? CoverImageUrl, DateTimeOffset UpdatedAt);
+    int CardCount, string? CoverImages, DateTimeOffset UpdatedAt)
+{
+    /// <summary>Imagens das primeiras cartas (até 3), para a capa em leque.</summary>
+    public IReadOnlyList<string> Covers => CoverList.Split(CoverImages);
+}
+
+/// <summary>O banco devolve as capas numa coluna só, separadas por espaço (URL não tem espaço).</summary>
+internal static class CoverList
+{
+    public static IReadOnlyList<string> Split(string? images) =>
+        images?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
+}
 
 public sealed record Invite(
     Guid Id, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, DateTimeOffset? UsedAt, string? UsedByName)
@@ -98,10 +109,12 @@ public sealed record RatingSummary(double Average, int Count, int? Mine, bool Ca
 }
 
 public sealed record RankedBinder(
-    string Kind, string Slug, string Title, string? Subtitle, string? ImageUrl, Guid OwnerId,
+    string Kind, string Slug, string Title, string? Subtitle, string? Images, Guid OwnerId,
     double Average, int RatingCount, int Views)
 {
     public string Path => BinderKind.PathPrefix(Kind) + Slug;
+    /// <summary>Logo da coleção ou as primeiras cartas (até 3) do fichário personalizado.</summary>
+    public IReadOnlyList<string> Covers => CoverList.Split(Images);
 }
 
 public sealed record UserSession(

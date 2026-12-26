@@ -1,15 +1,24 @@
 @model IReadOnlyList<ConversationSummary>
-@{ ViewData["Title"] = "Mensagens"; }
-<section class="wrap msg-head">
-    <h1>Mensagens</h1>
-    <p class="muted notify-hint" data-notify-hint hidden>Quer saber de mensagens novas mesmo com o site em outra aba? <button type="button" class="link-btn" data-enable-notifications>Ativar notificações</button></p>
+@{
+    ViewData["Title"] = "Mensagens";
+    ViewData["Cor"] = "c-azul";
+}
+<section class="capa">
+    <div class="w">
+        <h1>Mensagens</h1>
+        <p data-notify-hint hidden>Quer saber de mensagens novas com o site em outra aba? <button type="button" class="link-btn" data-enable-notifications>Ativar notificações</button></p>
+    </div>
 </section>
-<section class="wrap msg-layout">
-    <nav class="msg-side" aria-label="Conversas">
-        <partial name="_ConversationList" model="(Model, (Guid?)null)" />
-    </nav>
-    <div class="msg-panel msg-placeholder">
-        <p><b>Escolha uma conversa</b></p>
-        <p class="muted">Para começar uma nova, abra o fichário compartilhado de alguém e use “Mandar mensagem”. Combine trocas com respeito: veja as <a href="/regras">regras</a>.</p>
+<section class="w bloco">
+    <div class="msgs">
+        <nav class="convs" aria-label="Conversas">
+            <partial name="_ConversationList" model="(Model, (Guid?)null)" />
+        </nav>
+        <div class="papo">
+            <div class="papo-vazio">
+                <h2>Escolha uma conversa</h2>
+                <p>Para começar outra, abra o fichário de alguém e toque em “Propor troca”. Combine com respeito: veja as <a href="/regras">regras</a>.</p>
+            </div>
+        </div>
     </div>
 </section>

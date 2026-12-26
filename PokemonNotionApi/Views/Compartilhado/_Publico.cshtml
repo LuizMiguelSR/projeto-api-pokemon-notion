@@ -1,0 +1,32 @@
+@model (IBinderView Binder, string Title, string? Description, string Counts, string BasePath, string Owner, RatingSummary Rating)
+@{
+    var url = $"{Context.Request.Scheme}://{Context.Request.Host}{Model.BasePath}";
+    (IReadOnlyList<BinderSlot>, string, string) contact = (Model.Binder.Slots, Model.BasePath, Model.Owner);
+    (RatingSummary, string) rating = (Model.Rating, Model.BasePath + "/avaliar");
+    var member = Model.Binder.ViewerOwned is not null;
+    var viewerHas = Model.Binder.ViewerOwned is { } vo ? Model.Binder.Slots.Count(s => vo.ContainsKey(s.Card.Id)) : 0;
+}
+<section class="capa">
+    <div class="w linha">
+        <div>
+            <h1 class="quebra">@Model.Title</h1>
+            <p class="num">Fichário de @Model.Owner, @Model.Counts.@(member ? viewerHas == 0 ? " Você ainda não tem nenhuma destas cartas." : $" Você também tem {viewerHas} destas cartas." : "")</p>
+            @if (Model.Description is { } d) { <p class="quebra">@d</p> }
+        </div>
+        <div class="bts">
+            @if (member) { <button type="button" class="bt" data-open-dialog="#send-message">Propor troca</button> }
+            <button type="button" class="bt vaz" data-copy-text="@url">Copiar link</button>
+        </div>
+    </div>
+</section>
+<section class="w bloco fim">
+    <partial name="_Binder" model="Model.Binder" />
+    <div class="ferr nota-pe">
+        <partial name="_Rating" model="rating" />
+        @if (member) { <button type="button" class="link-btn" data-open-dialog="#report-binder">Denunciar fichário</button> }
+    </div>
+</section>
+@if (member)
+{
+    <partial name="_BinderContact" model="contact" />
+}

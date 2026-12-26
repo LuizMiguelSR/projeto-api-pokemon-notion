@@ -1,0 +1,17 @@
+@model (string Endpoint, string? Url, int Views)
+<dialog data-share-dialog data-share-endpoint="@Model.Endpoint">
+    <form method="dialog">
+        <h2>Compartilhar fichário</h2>
+        <p>Quem tiver o link vê este fichário, sem poder editar. Seu e-mail não aparece; só o primeiro nome e a inicial do sobrenome.</p>
+        <label class="troca"><input type="checkbox" data-share-toggle checked="@(Model.Url is not null)"> Fichário público</label>
+        <div class="campos" data-share-row hidden="@(Model.Url is null ? "hidden" : null)">
+            <label>Link <input type="text" readonly data-share-url value="@Model.Url"></label>
+            @if (Model.Url is not null) { <p class="sec peq">@Model.Views @(Model.Views == 1 ? "visita" : "visitas") até agora.</p> }
+        </div>
+        <p class="erro" data-share-error role="alert" hidden></p>
+        <div class="bts">
+            <button class="bt vaz">Fechar</button>
+            <button type="button" class="bt" data-copy hidden="@(Model.Url is null ? "hidden" : null)">Copiar link</button>
+        </div>
+    </form>
+</dialog>

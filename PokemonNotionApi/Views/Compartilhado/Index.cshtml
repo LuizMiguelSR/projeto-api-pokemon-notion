@@ -1,60 +1,12 @@
 @model BinderViewModel
 @{
-    (IReadOnlyList<BinderSlot>, string, string) contact = (Model.Slots, $"/b/{Model.Share!.Slug}", Model.OwnerName ?? "Colecionador");
-    (RatingSummary, string) rating = (Model.Rating, $"/b/{Model.Share!.Slug}/avaliar");
-    ViewData["Title"] = $"{Model.Set.Name} de {Model.OwnerName}";
-    var url = $"{Context.Request.Scheme}://{Context.Request.Host}/b/{Model.Share!.Slug}";
+    var owner = Model.OwnerName ?? "Colecionador";
+    ViewData["Title"] = $"{Model.Set.Name} de {owner}";
+    ViewData["Cor"] = AlbumColor.For(Model.Set.Id);
     ViewData["SetLogo"] = Model.Set.LogoUrl;
     ViewData["SetName"] = Model.Set.Name;
     ViewData["SetTotal"] = (Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total).ToString();
-    var feature = Model.Slots.Where(s => s.IsOwned && s.Card.ImageUrl is not null)
-        .OrderByDescending(s => s.Card.PriceNormal ?? s.Card.PriceFoil ?? s.Card.PriceReverse ?? 0).FirstOrDefault();
-    var brlF = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-    var featurePrice = feature?.Card.PriceNormal ?? feature?.Card.PriceFoil ?? feature?.Card.PriceReverse;
-    var viewerHas = Model.ViewerOwned is { } vo ? Model.Slots.Count(s => vo.ContainsKey(s.Card.Id)) : 0;
+    (IBinderView, string, string?, string, string, string, RatingSummary) shared =
+        (Model, Model.Set.Name, null, $"com {Model.Owned} de {Model.Set.Total} cartas coladas", $"/b/{Model.Share!.Slug}", owner, Model.Rating);
 }
-<section class="wrap cardframe binder-strip">
-    @if (feature is not null)
-    {
-        <button type="button" class="feature" data-zoom-card data-img-large="@(feature.Card.ImageUrlLarge ?? feature.Card.ImageUrl)" data-card-name="@feature.Card.Name"
-                data-rarity="@feature.Card.Rarity" data-where="#@feature.Card.Number" data-href="/cartas/@feature.Card.Id"
-                data-price-n="@feature.Card.PriceNormal?.ToString("C", brlF)" data-price-f="@feature.Card.PriceFoil?.ToString("C", brlF)" data-price-r="@feature.Card.PriceReverse?.ToString("C", brlF)"
-                aria-label="Ampliar a carta destaque, @feature.Card.Name"><span class="foil-live is-idle" data-foil><img src="@feature.Card.ImageUrl" alt=""></span></button>
-    }
-    else { <span></span> }
-    <div>
-        <div class="cf-namebar">
-            <span class="cf-tag">Fichário de @Model.OwnerName</span>
-            <h1 class="cf-title">@if (Model.Set.LogoUrl is { } logo) { <span class="cf-logo"><img src="@logo" alt="@Model.Set.Name" data-logo-name="@Model.Set.Name"></span> } else { @Model.Set.Name }</h1>
-            <span class="cf-hp"><small>CARTAS</small><b>@Model.Owned</b></span>
-            <span class="energy lg @Energy.Class(feature?.Card.Type)" aria-hidden="true"></span>
-        </div>
-        <div class="cf-row">
-            <span><i class="energy sm e-planta" aria-hidden="true"></i><b>@Model.Percent%</b> do set (@Model.Owned de @Model.Set.Total)</span>
-            @if (Model.ViewerOwned is not null) { <span><i class="energy sm e-psiquico" aria-hidden="true"></i>você também tem <b>@viewerHas</b></span> }
-            @if (feature is not null && featurePrice is { } fp) { <span>destaque: @feature.Card.Name, @fp.ToString("C", brlF)</span> }
-        </div>
-        <partial name="_Rating" model="rating" />
-    </div>
-    <div class="cf-actions">
-        @if (Model.ViewerOwned is not null)
-        {
-            <button type="button" class="btn btn-primary" data-open-dialog="#send-message">Mandar mensagem</button>
-        }
-        <div>
-            <button type="button" class="btn btn-ghost" data-copy-text="@url">Copiar link</button>
-            @if (Model.ViewerOwned is not null)
-            {
-                <button type="button" class="btn btn-ghost report-link" data-open-dialog="#report-binder">Denunciar</button>
-            }
-        </div>
-    </div>
-</section>
-<section class="wrap">
-    <partial name="_Binder" model="Model" />
-</section>
-
-@if (Model.ViewerOwned is not null)
-{
-    <partial name="_BinderContact" model="contact" />
-}
+<partial name="_Publico" model="shared" />

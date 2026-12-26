@@ -1,0 +1,7 @@
+@model string
+<nav aria-label="Administração">
+    @foreach (var (href, label) in new[] { ("/admin", "Visão geral"), ("/admin#usuarios", "Usuários"), ("/admin#tema", "Tema"), ("/admin#colecoes", "Coleções"), ("/admin#tarefas", "Tarefas"), ("/admin/denuncias", "Denúncias") })
+    {
+        <a href="@href" aria-current="@(label == Model ? "page" : null)">@label</a>
+    }
+</nav>

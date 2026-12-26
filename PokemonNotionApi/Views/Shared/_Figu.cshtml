@@ -1,0 +1,22 @@
+@model FiguView
+@{
+    var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+}
+@if ((Model.ImageLarge ?? Model.Image) is { } large)
+{
+    <button type="button" class="figu" data-zoom-card data-img-large="@large" data-card-name="@Model.Name" data-rarity="@Model.Rarity"
+            data-where="@Model.Where" data-href="@Model.Href" data-set-logo="@Model.SetLogo" data-mine="@(Model.Quantity > 0 ? $"Você tem ×{Model.Quantity}" : null)"
+            data-price-n="@Model.Normal?.ToString("C", brl)" data-price-f="@Model.Foil?.ToString("C", brl)" data-price-r="@Model.Reverse?.ToString("C", brl)"
+            aria-label="Ampliar @Model.Name">
+        <img src="@(Model.Image ?? large)" alt="@Model.Name" width="245" height="342" loading="@(Model.Eager ? "eager" : "lazy")" decoding="async">
+        @if (Model.ShowCount && Model.Quantity > 1) { <span class="rep">×@Model.Quantity</span> }
+    </button>
+}
+else if (Model.Href is { } href)
+{
+    <a class="figu" href="@href"><span class="semfoto">@Model.Name</span></a>
+}
+else
+{
+    <span class="semfoto">@Model.Name</span>
+}
