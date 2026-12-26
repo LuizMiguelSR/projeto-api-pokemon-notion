@@ -171,6 +171,9 @@ progress::-moz-progress-bar { background: var(--sobre); }
 .abertura .livro { width: 760px; margin-bottom: -28px; color: var(--tinta); transform: rotate(-3.5deg) translate(8px, 26px); }
 .abertura .pag { padding: 22px 22px 40px; }
 .abertura .pag ol { gap: 12px; }
+.abertura .vaga { container-type: inline-size; }
+.abertura .vaga b { font-size: 30cqi; font-stretch: 100%; }
+.abertura .vaga b.longo { font-size: 18cqi; }
 .abertura .folio { left: 22px; }
 .estante { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 26px 20px; }
 .album { position: relative; display: flex; flex-direction: column; aspect-ratio: 4 / 5; padding: 20px 18px 18px 30px; border-radius: 3px 10px 10px 3px; background: var(--cor); color: var(--sobre); text-decoration: none; overflow: hidden; box-shadow: 3px 0 0 #fff, 4px 0 0 #bdb7d3, 0 14px 22px -12px #1b114088; transition: transform .2s var(--ease); }
