@@ -1,6 +1,7 @@
 @model AddCardsViewModel
 @{
     ViewData["Title"] = "Adicionar cartas";
+    ViewData["Cor"] = "c-verde";
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     string? PriceText(Card? c)
     {
@@ -12,60 +13,61 @@
         return parts.Count > 0 ? string.Join(" · ", parts) : "Sem preço na Liga";
     }
 }
-<section class="wrap page-head">
-    <p class="eyebrow">Adicionar cartas</p>
-    <h1>Qual carta você tem?</h1>
-    <p class="lead">Busque pelo nome em todas as coleções. Cada clique soma uma unidade; a coleção da carta entra no seu fichário automaticamente.</p>
-    <form method="get" action="/cartas/adicionar" class="add-search" role="search">
-        <label class="search big"><span class="sr-only">Nome da carta</span>
-            <input type="search" name="q" value="@Model.Query" placeholder="Ex.: Charizard, Pikachu ex, Treinadora…" minlength="2" maxlength="60" autofocus autocomplete="off">
-        </label>
-        <button type="submit" class="btn btn-primary">Buscar</button>
-    </form>
+<section class="capa">
+    <div class="w">
+        <h1>Qual carta você tem?</h1>
+        <p>Busque pelo nome em todas as coleções. Cada toque em Normal, Foil ou Reverse soma uma cópia.</p>
+        <form method="get" action="/cartas/adicionar" class="procura" role="search">
+            <label class="busca">
+                <span class="sr">Nome da carta</span>
+                <svg class="i" aria-hidden="true"><use href="/app/icones.svg#lupa"></use></svg>
+                <input type="search" name="q" value="@Model.Query" placeholder="Charizard, Pikachu ex…" minlength="2" maxlength="60" autofocus="@(Model.Results.Count == 0)" autocomplete="off">
+            </label>
+            <button type="submit" class="bt">Buscar</button>
+        </form>
+    </div>
 </section>
-
-<section class="wrap section">
+<section class="w bloco">
     @if (Model.Error is { } error)
     {
-        <p class="empty">@error</p>
+        <p class="vazio">@error</p>
     }
     else if (Model.Query.Length > 0 && Model.Results.Count == 0)
     {
-        <p class="empty">Nenhuma carta encontrada para "@Model.Query".</p>
+        <p class="vazio">Nenhuma carta encontrada para “@Model.Query”. Confira o nome ou tente só a primeira parte dele.</p>
     }
     else if (Model.Results.Count > 0)
     {
-        <p class="muted tiny result-count">@Model.Results.Count resultados</p>
-        <ul class="add-grid">
+        <div class="cab"><h2>@Model.Results.Count @(Model.Results.Count == 1 ? "carta encontrada" : "cartas encontradas")</h2></div>
+        <ul class="adic" data-zoom-group>
             @foreach (var r in Model.Results)
             {
                 var o = r.Owned;
-                var priceText = PriceText(o?.Card ?? r.Known);
-                <li class="add-card" data-add-card="@r.Card.Id" data-has-price="@(priceText is null ? "false" : "true")">
-                    <div class="add-art">
-                        @if (r.Card.ImageUrl is { } img)
+                var known = o?.Card ?? r.Known;
+                var priceText = PriceText(known);
+                var view = known is null
+                    ? new FiguView(r.Card.Name, r.Card.ImageUrl, $"{r.Card.SetName}, {r.Card.Number}")
+                    : FiguView.From(known, o?.Quantity ?? 0, $"{r.Card.SetName}, {r.Card.Number}") with { Image = r.Card.ImageUrl };
+                <li data-add-card="@r.Card.Id" data-has-price="@(priceText is null ? "false" : "true")">
+                    <partial name="_Figu" model="view" />
+                    <div class="leg">
+                        <b>@r.Card.Name</b>
+                        <span class="sec">@r.Card.SetName, @r.Card.Number</span>
+                        <span class="preco num" data-add-price aria-live="polite">@(priceText ?? (r.Known is null ? "O preço vem quando você adicionar" : "Preço ainda não consultado"))</span>
+                    </div>
+                    <div class="bts" role="group" aria-label="Somar cópias de @r.Card.Name">
+                        @foreach (var (variant, label, qty) in new[] { ("Normal", "Normal", o?.Normal ?? 0), ("Foil", "Foil", o?.Foil ?? 0), ("Reverse", "Reverse", o?.ReverseFoil ?? 0) })
                         {
-                            <img src="@img" alt="@r.Card.Name" loading="lazy" width="245" height="342">
+                            <button type="button" class="mais @(qty > 0 ? "tem" : null)" data-variant="@variant"><span><span class="sr">Somar uma </span>@label</span><output data-count="@variant">@qty</output></button>
                         }
-                        else
-                        {
-                            <span class="pocket-placeholder">@r.Card.Name</span>
-                        }
-                        <span class="pocket-qty" data-total hidden="@(o is { Quantity: > 0 } ? null : "hidden")">×@(o?.Quantity ?? 0)</span>
                     </div>
-                    <div class="add-info">
-                        <strong>@r.Card.Name</strong>
-                        <span class="muted">@r.Card.SetName · #@r.Card.Number</span>
-                        <span class="add-price" data-add-price aria-live="polite">@(priceText ?? (r.Known is null ? "Carta nova no app: o preço vem quando você adicionar" : "Preço ainda não consultado"))</span>
-                    </div>
-                    <div class="add-actions" role="group" aria-label="Adicionar @r.Card.Name">
-                        <button type="button" class="chip" data-variant="Normal">+ Normal <b data-count="Normal">@(o?.Normal ?? 0)</b></button>
-                        <button type="button" class="chip" data-variant="Foil">+ Foil <b data-count="Foil">@(o?.Foil ?? 0)</b></button>
-                        <button type="button" class="chip" data-variant="Reverse">+ Reverse <b data-count="Reverse">@(o?.ReverseFoil ?? 0)</b></button>
-                    </div>
-                    <p class="form-error tiny" data-add-error hidden></p>
+                    <p class="erro peq" data-add-error role="alert" hidden></p>
                 </li>
             }
         </ul>
+    }
+    else
+    {
+        <p class="sec">A coleção da carta entra no seu álbum automaticamente.</p>
     }
 </section>

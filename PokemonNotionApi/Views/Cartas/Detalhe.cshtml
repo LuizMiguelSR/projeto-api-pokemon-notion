@@ -1,129 +1,115 @@
 @model CardDetailViewModel
 @{
     ViewData["Title"] = Model.Card.Name;
+    ViewData["Cor"] = AlbumColor.For(Model.Set.Id);
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
-    string Money(decimal? v) => v?.ToString("C", brl) ?? "—";
-}
-@{
-    var o = Model.Owned;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Money(decimal? v) => v?.ToString("C", brl) ?? "—";
+    var o = Model.Owned;
+    var card = Model.Card;
     var owned = (o?.Quantity ?? 0) > 0;
     var printed = Model.Set.PrintedTotal > 0 ? Model.Set.PrintedTotal : Model.Set.Total;
-    var hp = Model.Card.PriceNormal ?? Model.Card.PriceFoil ?? Model.Card.PriceReverse;
-    var energy = Energy.Class(Model.Card.Type);
+    var (price, version) = card.PriceNormal is { } pn ? (pn, "normal") : card.PriceFoil is { } pf ? (pf, "foil")
+        : card.PriceReverse is { } pr ? (pr, "reverse") : ((decimal?)null, "");
+    var view = FiguView.From(card, 0, $"{Model.Set.Name}, {card.Number}/{printed}") with { Href = null, SetLogo = Model.Set.LogoUrl, Image = card.ImageUrlLarge ?? card.ImageUrl, Eager = true };
 }
-<section class="wrap card-detail">
-    <p class="crumbs"><a href="/colecoes">Coleções</a> / <a href="/colecoes/@Model.Set.Id">@Model.Set.Name</a> / @Model.Card.Name</p>
-    <div class="card-detail-grid">
-        <div class="card-art">
-            @if ((Model.Card.ImageUrlLarge ?? Model.Card.ImageUrl) is { } img)
-            {
-                <button type="button" class="foil-live is-idle" data-foil data-zoom-card data-img-large="@img" data-card-name="@Model.Card.Name" data-rarity="@Model.Card.Rarity"
-                        data-where="@Model.Set.Name, @Model.Card.Number/@printed" data-set-logo="@Model.Set.LogoUrl"
-                        data-price-n="@Model.Card.PriceNormal?.ToString("C", brl)" data-price-f="@Model.Card.PriceFoil?.ToString("C", brl)" data-price-r="@Model.Card.PriceReverse?.ToString("C", brl)"
-                        aria-label="Ampliar @Model.Card.Name"><img src="@img" alt="@Model.Card.Name"></button>
-            }
-        </div>
-        <div class="card-panel">
-            <div class="cf-namebar">
-                <span class="cf-tag">@Model.Set.Id · @Model.Card.Number/@printed</span>
-                <h1 class="cf-title">@Model.Card.Name</h1>
-                @if (hp is { } hpv) { <span class="cf-hp"><small>R$</small><b>@hpv.ToString("N0", brl)</b></span> }
-                <span class="energy lg @energy" aria-hidden="true"></span>
-            </div>
-            <div class="card-meta">
-                @if (Model.Set.LogoUrl is { } setLogo) { <a class="cf-logo" href="/colecoes/@Model.Set.Id"><img src="@setLogo" alt="@Model.Set.Name" data-logo-name="@Model.Set.Name"></a> } else { <a class="cf-logo" href="/colecoes/@Model.Set.Id"><span class="logo-text">@Model.Set.Name</span></a> }
-                <span>@(Model.Card.Rarity ?? "Sem raridade")@(Model.Card.Type is { Length: > 0 } t ? $", {t}" : "")<br>@Model.Set.Series@(Model.Set.ReleaseDate is { } d ? $", {d.Year}" : "")</span>
-            </div>
+<section class="capa">
+    <div class="w capac">
+        <a class="volta" href="/colecoes/@Model.Set.Id">@Model.Set.Name</a>
+        <h1>@card.Name</h1>
+        <p>Número @card.Number de @printed. @(card.Rarity ?? "Sem raridade")@(card.Type is { Length: > 0 } t ? $", tipo {t}" : "").</p>
+    </div>
+</section>
+<section class="w fichac fim">
+    <div class="grande"><partial name="_Figu" model="view" /></div>
+    <div>
+        <p class="preco-g num">@(price is null ? "Sem preço" : Money(price))</p>
+        <p class="sec">@(price is null ? "" : $"Versão {version}, na Liga Pokémon. ")@(card.PriceUpdatedAt is { } u ? $"Consultado em {u.ToLocalTime().ToString("dd/MM/yyyy 'às' HH:mm", brl)}." : "Ainda não consultamos a Liga.")</p>
 
-            <div class="copies" data-card-copies="@Model.Card.Id"
-                 data-price-normal="@(Model.Card.PriceNormal?.ToString(inv))"
-                 data-price-foil="@(Model.Card.PriceFoil?.ToString(inv))"
-                 data-price-reverse="@(Model.Card.PriceReverse?.ToString(inv))">
-                <h2>Na sua coleção</h2>
-                @foreach (var (variant, label, qty, price, e) in new[] {
-                    ("Normal", "Normal", o?.Normal ?? 0, Model.Card.PriceNormal, energy),
-                    ("Foil", "Foil", o?.Foil ?? 0, Model.Card.PriceFoil, "e-incolor"),
-                    ("Reverse", "Reverse", o?.ReverseFoil ?? 0, Model.Card.PriceReverse, "e-incolor") })
+        <div class="bloco" data-card-copies="@card.Id"
+             data-price-normal="@(card.PriceNormal?.ToString(inv))"
+             data-price-foil="@(card.PriceFoil?.ToString(inv))"
+             data-price-reverse="@(card.PriceReverse?.ToString(inv))">
+            <h2>Na sua coleção</h2>
+            <ul class="qtd">
+                @foreach (var (variant, qty, each) in new[] {
+                    ("Normal", o?.Normal ?? 0, card.PriceNormal), ("Foil", o?.Foil ?? 0, card.PriceFoil), ("Reverse", o?.ReverseFoil ?? 0, card.PriceReverse) })
                 {
-                    <div class="copy-line">
-                        <i class="energy md @e" aria-hidden="true"></i>
-                        <span class="what"><b>@label</b><span>@(price is { } pv ? pv.ToString("C", brl) + " cada" : "sem preço")</span></span>
-                        <span class="stepper" role="group" aria-label="Quantidade @label">
-                            <button type="button" class="step" data-copy-variant="@variant" data-delta="-1" aria-label="Tirar uma @label" disabled="@(qty == 0 ? "disabled" : null)">−</button>
-                            <b data-copy-count="@variant" aria-live="polite">@qty</b>
-                            <button type="button" class="step step-add" data-copy-variant="@variant" data-delta="1" aria-label="Pôr mais uma @label">+</button>
+                    <li>
+                        <span><b>@variant</b><span class="sec num">@(each is { } v ? v.ToString("C", brl) + " cada" : "sem preço")</span></span>
+                        <span class="passo" role="group" aria-label="Quantidade @variant">
+                            <button type="button" data-copy-variant="@variant" data-delta="-1" aria-label="Tirar uma @variant" disabled="@(qty == 0 ? "disabled" : null)"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#menos"></use></svg></button>
+                            <output data-copy-count="@variant">@qty</output>
+                            <button type="button" data-copy-variant="@variant" data-delta="1" aria-label="Pôr mais uma @variant"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#mais"></use></svg></button>
                         </span>
-                    </div>
+                    </li>
                 }
-                <p class="copies-summary" data-copies-summary>@(owned ? $"{o!.Quantity} {(o.Quantity == 1 ? "cópia" : "cópias")} · {o.Value.ToString("C", brl)}" : "Você ainda não tem esta carta")</p>
-                <p class="form-error tiny" data-copies-error hidden></p>
-            </div>
+            </ul>
+            <p class="num" data-copies-summary>@(owned ? $"{o!.Quantity} {(o.Quantity == 1 ? "cópia" : "cópias")} · {o.Value.ToString("C", brl)}" : "Você ainda não tem esta carta")</p>
+            <p class="erro" data-copies-error role="alert" hidden></p>
+        </div>
 
-            <div data-owned-only hidden="@(owned ? null : "hidden")">
-                @if (Model.Binders.Count > 0)
-                {
-                    <form method="post" action="/ficharios/adicionar" class="add-to-binder">
-                        <input type="hidden" name="cardId" value="@Model.Card.Id">
-                        <label class="sr-only" for="binderId">Fichário</label>
-                        <select id="binderId" name="binderId" required>
+        <div class="nota-pe" data-owned-only hidden="@(owned ? null : "hidden")">
+            @if (Model.Binders.Count > 0)
+            {
+                <form method="post" action="/ficharios/adicionar" class="ferr">
+                    <input type="hidden" name="cardId" value="@card.Id">
+                    <label class="busca"><span class="sr">Fichário</span>
+                        <select name="binderId" required>
                             @foreach (var b in Model.Binders) { <option value="@b.Id">@b.Name</option> }
                         </select>
-                        <button type="submit" class="btn btn-primary">Pôr no fichário</button>
-                    </form>
-                }
-                else
-                {
-                    <p class="muted tiny"><a href="/ficharios">Crie um fichário</a> para guardar esta carta junto com outras.</p>
-                }
-            </div>
-
-            <p class="cf-foot"><span>Preço pela Liga Pokémon</span><b>@(Model.Card.PriceUpdatedAt is { } u ? $"atualizado em {u.ToLocalTime():dd/MM/yyyy HH:mm}" : "ainda não consultado")</b></p>
+                    </label>
+                    <button type="submit" class="bt">Pôr no fichário</button>
+                </form>
+            }
+            else
+            {
+                <p><a href="/ficharios">Crie um fichário</a> para guardar esta carta junto com outras.</p>
+            }
         </div>
-    </div>
-    <div class="price-history">
-            <div class="panel chart-panel">
-                <div class="panel-head"><h2>Histórico de preço</h2>
-                    <span class="legend"><i class="l-normal"></i>Normal <i class="l-foil"></i>Foil <i class="l-reverse"></i>Reverse</span>
-                </div>
-                @if (Model.Chart is { } c)
-                {
-                    var chartData = System.Text.Json.JsonSerializer.Serialize(c.Points.Select(p => new
-                    {
-                        x = p.X, yn = p.YN, yf = p.YF, yr = p.YR, at = p.At.ToUnixTimeMilliseconds(), n = p.N, f = p.F, r = p.R
-                    }));
-                    <div class="chart-wrap" data-chart="@chartData" data-chart-width="@c.Width">
-                        <svg class="chart" viewBox="0 0 @c.Width @c.Height" role="img" tabindex="0"
-                             aria-label="Histórico de preço. Passe o mouse ou use as setas para ver o preço de cada data.">
-                            <line x1="0" y1="@(c.Height - 12)" x2="@c.Width" y2="@(c.Height - 12)" class="axis" />
-                            @if (c.NormalPoints.Length > 0) { <polyline points="@c.NormalPoints" class="s-normal" /> }
-                            @if (c.FoilPoints.Length > 0) { <polyline points="@c.FoilPoints" class="s-foil" /> }
-                            @if (c.ReversePoints.Length > 0) { <polyline points="@c.ReversePoints" class="s-reverse" /> }
-                            <g class="chart-hover" data-chart-hover hidden>
-                                <line class="chart-guide" x1="0" y1="0" x2="0" y2="@c.Height" data-guide />
-                                <circle r="4.5" class="dot-normal" data-dot="yn" />
-                                <circle r="4.5" class="dot-foil" data-dot="yf" />
-                                <circle r="4.5" class="dot-reverse" data-dot="yr" />
-                            </g>
-                        </svg>
-                        <div class="chart-tip" data-chart-tip hidden role="status" aria-live="polite">
-                            <strong data-tip-date></strong>
-                            <span class="tip-row" data-tip="n"><i class="l-normal"></i>Normal <b></b></span>
-                            <span class="tip-row" data-tip="f"><i class="l-foil"></i>Foil <b></b></span>
-                            <span class="tip-row" data-tip="r"><i class="l-reverse"></i>Reverse <b></b></span>
-                        </div>
-                    </div>
-                    <div class="chart-foot muted tiny">
-                        <span>@c.From.ToLocalTime().ToString("dd/MM/yyyy")</span>
-                        <span>mín. @Money(c.Min) · máx. @Money(c.Max)</span>
-                        <span>@c.To.ToLocalTime().ToString("dd/MM/yyyy")</span>
-                    </div>
-                }
-                else
-                {
-                    <p class="empty">Ainda não há histórico suficiente para o gráfico.</p>
-                }
-            </div>
 
+        <div class="folha">
+            <div class="cab">
+                <h2>Histórico de preço</h2>
+                <div class="legenda"><span><i class="l-normal"></i>Normal</span><span><i class="l-foil"></i>Foil</span><span><i class="l-reverse"></i>Reverse</span></div>
+            </div>
+            @if (Model.Chart is { } c)
+            {
+                var chartData = System.Text.Json.JsonSerializer.Serialize(c.Points.Select(p => new
+                {
+                    x = p.X, yn = p.YN, yf = p.YF, yr = p.YR, at = p.At.ToUnixTimeMilliseconds(), n = p.N, f = p.F, r = p.R
+                }));
+                <div class="grafico" data-chart="@chartData" data-chart-width="@c.Width">
+                    <svg viewBox="0 0 @c.Width @c.Height" role="img" tabindex="0"
+                         aria-label="Histórico de preço. Passe o mouse ou use as setas para ver o preço de cada data.">
+                        <line x1="0" y1="@(c.Height - 12)" x2="@c.Width" y2="@(c.Height - 12)" class="axis" />
+                        @if (c.NormalPoints.Length > 0) { <polyline points="@c.NormalPoints" class="s-normal" /> }
+                        @if (c.FoilPoints.Length > 0) { <polyline points="@c.FoilPoints" class="s-foil" /> }
+                        @if (c.ReversePoints.Length > 0) { <polyline points="@c.ReversePoints" class="s-reverse" /> }
+                        <g class="chart-hover" data-chart-hover hidden>
+                            <line class="chart-guide" x1="0" y1="0" x2="0" y2="@c.Height" data-guide />
+                            <circle r="4.5" class="dot-normal" data-dot="yn" />
+                            <circle r="4.5" class="dot-foil" data-dot="yf" />
+                            <circle r="4.5" class="dot-reverse" data-dot="yr" />
+                        </g>
+                    </svg>
+                    <div class="chart-tip" data-chart-tip hidden role="status" aria-live="polite">
+                        <strong data-tip-date></strong>
+                        <span data-tip="n"><i class="l-normal"></i>Normal <b></b></span>
+                        <span data-tip="f"><i class="l-foil"></i>Foil <b></b></span>
+                        <span data-tip="r"><i class="l-reverse"></i>Reverse <b></b></span>
+                    </div>
+                </div>
+                <div class="graf-pe num">
+                    <span>@c.From.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                    <span>mín. @Money(c.Min) · máx. @Money(c.Max)</span>
+                    <span>@c.To.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                </div>
+            }
+            else
+            {
+                <p class="sec">Ainda não há consultas suficientes para o gráfico.</p>
+            }
+        </div>
     </div>
 </section>

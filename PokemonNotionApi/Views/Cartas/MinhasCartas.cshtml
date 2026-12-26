@@ -1,69 +1,78 @@
 @model MyCardsViewModel
 @{
     ViewData["Title"] = "Minhas cartas";
+    ViewData["Cor"] = "c-roxo";
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+    var repeated = Model.Cards.Count(c => c.Quantity > 1);
 }
-<section class="wrap page-head row">
-    <div>
-        <p class="eyebrow">Área do colecionador</p>
+<section class="capa">
+    <div class="w">
         <h1>Minhas cartas</h1>
-        <p class="lead">@Model.Cards.Sum(c => c.Quantity).ToString("N0", brl) cartas · @Model.Cards.Count distintas · @Model.Cards.Sum(c => c.Value).ToString("C", brl)</p>
+        <p class="num">@Model.Cards.Sum(c => c.Quantity).ToString("N0", brl) cartas, @Model.Cards.Count.ToString("N0", brl) diferentes, @repeated repetidas. Tudo vale @Model.Cards.Sum(c => c.Value).ToString("C", brl) na Liga.</p>
     </div>
-    <nav class="seg" aria-label="Visualização">
-        <a class="@(Model.View == "lista" ? "is-on" : "")" href="/minhas-cartas">Lista</a>
-        <a class="@(Model.View == "colecao" ? "is-on" : "")" href="/minhas-cartas?view=colecao">Por coleção</a>
-    </nav>
 </section>
-
 @if (Model.Cards.Count == 0)
 {
-    <section class="wrap section"><p class="empty">Você ainda não marcou nenhuma carta. Abra uma <a class="link" href="/colecoes">coleção</a> e clique nas cartas que tem.</p></section>
+    <section class="w bloco"><p class="vazio">Você ainda não marcou nenhuma carta. Abra uma <a href="/colecoes">coleção</a> e toque nas cartas que tem.</p></section>
+    return;
 }
-else if (Model.View == "lista")
-{
-    <section class="wrap">
-        <div class="table-tools">
-            <label class="search"><span class="sr-only">Filtrar</span><input type="search" placeholder="Filtrar por nome, coleção ou raridade…" data-table-filter="#cards-table" maxlength="60"></label>
-        </div>
-        <div class="table-card">
-            <table class="data-table" id="cards-table">
+<section class="w bloco">
+    <div class="ferr">
+        <nav class="filtro" aria-label="Visualização">
+            <a href="/minhas-cartas" aria-current="@(Model.View == "lista" ? "page" : null)">Lista</a>
+            <a href="/minhas-cartas?view=colecao" aria-current="@(Model.View == "colecao" ? "page" : null)">Por coleção</a>
+        </nav>
+        @if (Model.View == "lista")
+        {
+            <label class="busca">
+                <span class="sr">Filtrar por nome, coleção ou raridade</span>
+                <svg class="i" aria-hidden="true"><use href="/app/icones.svg#lupa"></use></svg>
+                <input type="search" placeholder="Nome, coleção ou raridade…" data-table-filter="#cards-table" maxlength="60">
+            </label>
+        }
+    </div>
+    @if (Model.View == "lista")
+    {
+        <div class="folha rola">
+            <table class="cartao" id="cards-table">
                 <thead>
-                    <tr><th>Carta</th><th>Coleção</th><th>Raridade</th><th class="num">Normal</th><th class="num">Foil</th><th class="num">Reverse</th><th class="num">Preço</th><th class="num">Total</th></tr>
+                    <tr><th>Carta</th><th>Coleção</th><th>Raridade</th><th class="d">Normal</th><th class="d">Foil</th><th class="d">Reverse</th><th class="d">Preço</th><th class="d">Total</th></tr>
                 </thead>
                 <tbody>
                 @foreach (var c in Model.Cards)
                 {
+                    string? Count(int n) => n > 0 ? n.ToString() : null;
                     <tr>
-                        <td><a class="card-cell" href="/cartas/@c.Card.Id">@if (c.Card.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy" width="36" height="50"> }<span><strong>@c.Card.Name</strong><span class="muted">#@c.Card.Number · @c.Card.Type</span></span></a></td>
-                        <td>@Model.SetNames.GetValueOrDefault(c.Card.SetId, c.Card.SetId)</td>
-                        <td>@if (c.Card.Rarity is { } r) { <span class="pill">@r</span> }</td>
-                        <td class="num">@c.Normal</td>
-                        <td class="num">@c.Foil</td>
-                        <td class="num">@c.ReverseFoil</td>
-                        <td class="num">@(c.Card.PriceNormal?.ToString("C", brl) ?? "—")</td>
-                        <td class="num strong">@c.Value.ToString("C", brl)</td>
+                        <td><a class="mini" href="/cartas/@c.Card.Id">@if (c.Card.ImageUrl is { } img) { <img src="@img" alt="" loading="lazy" width="42" height="58"> }<span><b>@c.Card.Name</b><small>Número @c.Card.Number@(c.Card.Type is { Length: > 0 } t ? $", {t}" : "")</small></span></a></td>
+                        <td class="so-pc">@Model.SetNames.GetValueOrDefault(c.Card.SetId, c.Card.SetId)</td>
+                        <td>@c.Card.Rarity</td>
+                        <td class="d" data-r="Normal">@Count(c.Normal)</td>
+                        <td class="d" data-r="Foil">@Count(c.Foil)</td>
+                        <td class="d" data-r="Reverse">@Count(c.ReverseFoil)</td>
+                        <td class="d so-pc">@(c.Card.PriceNormal?.ToString("C", brl) ?? "sem preço")</td>
+                        <td class="d fim-l"><b>@c.Value.ToString("C", brl)</b></td>
                     </tr>
                 }
                 </tbody>
             </table>
         </div>
-    </section>
-}
-else
+    }
+</section>
+@if (Model.View == "colecao")
 {
     @foreach (var g in Model.BySet)
     {
-        <section class="wrap section">
-            <div class="section-head">
-                <h2>@if (g.Key.LogoUrl is { } logo) { <img class="inline-logo" src="@logo" alt=""> } @g.Key.Name <span class="muted">· @g.Count()/@g.Key.Total</span></h2>
-                <a class="link" href="/colecoes/@g.Key.Id">Abrir fichário →</a>
+        <section class="w bloco @AlbumColor.For(g.Key.Id)">
+            <div class="cab">
+                <h2>@g.Key.Name, @g.Count() de @g.Key.Total</h2>
+                <a href="/colecoes/@g.Key.Id">Abrir o álbum</a>
             </div>
-            <ul class="mini-grid">
+            <ol class="grade dez" data-zoom-group>
                 @foreach (var c in g)
                 {
-                    <li><a href="/cartas/@c.Card.Id">@if (c.Card.ImageUrl is { } img) { <img src="@img" alt="@c.Card.Name" loading="lazy" width="245" height="342"> }<span>×@c.Quantity</span></a></li>
+                    <li><partial name="_Figu" model="@(FiguView.From(c.Card, c.Quantity, $"{g.Key.Name}, {c.Card.Number}") with { SetLogo = g.Key.LogoUrl, ShowCount = true })" /></li>
                 }
-            </ul>
+            </ol>
         </section>
     }
 }

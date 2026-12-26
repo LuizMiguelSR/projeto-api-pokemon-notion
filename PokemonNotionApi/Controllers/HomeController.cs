@@ -23,16 +23,19 @@ public sealed class HomeController(ICatalogRepository catalog, IUserRepository u
 
         var owned = await catalog.GetOwnedCardsAsync(userId.Value, cancellationToken);
         var sets = await catalog.GetSetProgressAsync(userId, cancellationToken);
+        var main = sets.Where(s => s.Owned > 0).OrderBy(s => s.Owned >= s.Set.Total).ThenByDescending(s => s.Owned).FirstOrDefault();
         return View(new HomeViewModel
         {
             IsSignedIn = true,
+            MainSet = main,
+            MainSlots = main is null ? [] : await catalog.GetBinderAsync(main.Set.Id, userId, cancellationToken),
             Sets = sets.OrderByDescending(s => s.Owned).ToList(),
             TopRated = topRated,
             TotalOwned = owned.Sum(o => o.Quantity),
             TotalValue = owned.Sum(o => o.Value),
             TopCards = owned.Where(o => o.Card.ImageUrl is not null)
                 .OrderByDescending(o => new[] { o.Card.PriceNormal, o.Card.PriceFoil, o.Card.PriceReverse }.Max() ?? 0)
-                .Take(6).ToList()
+                .Take(7).ToList()
         });
     }
 

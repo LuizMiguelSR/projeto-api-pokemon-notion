@@ -1,79 +1,90 @@
 @model IBinderView
 @{
     ViewData["ViewerOwned"] = Model.ViewerOwned;
-    var viewerHas = Model.ViewerOwned is { } vo ? Model.Slots.Count(s => vo.ContainsKey(s.Card.Id)) : 0;
+    ViewData["BinderEditMode"] = Model.EditMode;
+    var hasGaps = Model.Slots.Any(s => !s.IsOwned);
+    var mine = Model.EditMode is not null;
 }
-<div class="binder" data-binder data-per-page="9" data-editable="@Model.EditMode" data-zoom="true"
+<div class="fichario" data-binder data-per-page="9" data-editable="@Model.EditMode" data-zoom="true"
      data-set-logo="@(ViewData["SetLogo"] as string)" data-set-name="@(ViewData["SetName"] as string)" data-set-total="@(ViewData["SetTotal"] as string)">
-    <div class="binder-toolbar">
-        <div class="seg" role="group" aria-label="Filtrar cartas">
-            <button type="button" class="is-on" data-filter="all">Todas</button>
-            <button type="button" data-filter="owned"><i class="energy sm e-planta" aria-hidden="true"></i>Tenho</button>
-            <button type="button" data-filter="missing"><i class="energy sm e-dragao" aria-hidden="true"></i>Faltam</button>
-            @if (Model.ViewerOwned is not null)
-            {
-                <button type="button" data-filter="mine" title="Cartas deste fichário que você também tem"><i class="energy sm e-psiquico" aria-hidden="true"></i>Eu tenho</button>
-                <button type="button" data-filter="notmine" title="Cartas deste fichário que faltam na sua coleção"><i class="energy sm e-fogo" aria-hidden="true"></i>Me falta</button>
-            }
-        </div>
-        <label class="search">
-            <span class="sr-only">Buscar carta</span>
-            <input type="search" placeholder="Buscar carta…" data-search autocomplete="off" maxlength="60">
+    <div class="ferr">
+        @if (hasGaps || Model.EditMode == "quantities" || Model.ViewerOwned is not null)
+        {
+            <div class="filtro" role="group" aria-label="Filtrar cartas">
+                <button type="button" data-filter="all" aria-pressed="true">Todas</button>
+                @if (hasGaps || Model.EditMode == "quantities")
+                {
+                    <button type="button" data-filter="owned" aria-pressed="false">@(mine ? "Tenho" : "Coladas")</button>
+                    <button type="button" data-filter="missing" aria-pressed="false">Faltam</button>
+                }
+                @if (Model.EditMode == "quantities")
+                {
+                    <button type="button" data-filter="repeated" aria-pressed="false">Repetidas</button>
+                }
+                @if (Model.ViewerOwned is not null)
+                {
+                    <button type="button" data-filter="mine" aria-pressed="false">Eu tenho</button>
+                    <button type="button" data-filter="notmine" aria-pressed="false">Me faltam</button>
+                }
+            </div>
+        }
+        <label class="busca">
+            <span class="sr">Buscar carta por nome ou número</span>
+            <svg class="i" aria-hidden="true"><use href="/app/icones.svg#lupa"></use></svg>
+            <input type="search" placeholder="Nome ou número…" data-search autocomplete="off" maxlength="60">
         </label>
-        @if (Model.ViewerOwned is not null)
-        {
-            <span class="viewer-legend"><i aria-hidden="true">✓</i> Você tem <strong>@viewerHas</strong> de @Model.Slots.Count destas cartas</span>
-        }
-        @if (Model.EditMode == "quantities")
-        {
-            <span class="muted tiny">Clique numa carta para ampliar.</span>
-        }
-        else if (Model.EditMode == "custom")
-        {
-            <span class="muted tiny">Clique numa carta para ver ou tirar do fichário.</span>
-        }
-        <div class="pager">
-            <button type="button" class="icon-btn" data-prev aria-label="Página anterior">‹</button>
-            <span class="pager-label" data-page-label>Páginas 1–2</span>
-            <button type="button" class="icon-btn" data-next aria-label="Próxima página">›</button>
+        <div class="folhear">
+            <button type="button" class="quad" data-prev aria-label="Páginas anteriores"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#esquerda"></use></svg></button>
+            <span data-page-label aria-live="polite">Páginas 1 e 2</span>
+            <button type="button" class="quad" data-next aria-label="Próximas páginas"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#direita"></use></svg></button>
         </div>
     </div>
     @if (Model.Slots.Count == 0)
     {
-        <p class="empty">@Model.EmptyMessage</p>
+        <p class="vazio">@Model.EmptyMessage</p>
     }
     else
     {
-        <div class="binder-book">
-            <ol class="binder-page left" data-page-left>
-                @foreach (var slot in Model.Slots)
-                {
-                    <partial name="_BinderSlot" model="slot" />
-                }
-            </ol>
-            <div class="binder-spine" aria-hidden="true"><i></i><i></i><i></i></div>
-            <ol class="binder-page right" data-page-right></ol>
+        <div class="livro">
+            <div class="pag">
+                <ol data-page-left>
+                    @foreach (var slot in Model.Slots)
+                    {
+                        <partial name="_BinderSlot" model="slot" />
+                    }
+                </ol>
+                <span class="folio" data-folio-left></span>
+            </div>
+            <div class="pag"><ol data-page-right></ol><span class="folio" data-folio-right></span></div>
         </div>
+        <p class="vazio nota-pe" data-no-results hidden>Nenhuma carta com esse filtro.</p>
+        @if (Model.EditMode == "quantities")
+        {
+            <p class="sec nota-pe">Toque em qualquer carta para ampliar. Some uma cópia de uma que falta e ela é colada no álbum.</p>
+        }
+        else if (Model.EditMode == "custom")
+        {
+            <p class="sec nota-pe">Toque numa carta para ampliar ou tirar do fichário.</p>
+        }
     }
 </div>
 
 @if (Model.EditMode == "quantities")
 {
-    <dialog class="share-dialog" data-qty-dialog>
+    <dialog data-qty-dialog>
         <form method="dialog" data-qty-form>
             <h2 data-qty-title>Carta</h2>
-            <p class="muted">Quantas você tem de cada versão?</p>
-            <div class="qty-grid">
+            <p>Quantas você tem de cada versão?</p>
+            <div class="tresq">
                 <label>Normal <input type="number" name="normal" min="0" max="99" inputmode="numeric" required></label>
                 <label>Foil <input type="number" name="foil" min="0" max="99" inputmode="numeric" required></label>
                 <label>Reverse <input type="number" name="reverse" min="0" max="99" inputmode="numeric" required></label>
             </div>
-            <p class="form-error" data-qty-error hidden></p>
-            <div class="dialog-actions">
-                <a class="btn btn-ghost" data-qty-detail href="#">Ver preço</a>
-                <button type="button" class="btn btn-ghost" data-zoom-current>Ampliar</button>
-                <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
-                <button type="submit" class="btn btn-primary">Salvar</button>
+            <p class="erro" data-qty-error role="alert" hidden></p>
+            <div class="bts">
+                <a class="bt vaz" data-qty-detail href="#">Ver preço</a>
+                <button type="button" class="bt vaz" data-close>Cancelar</button>
+                <button type="submit" class="bt">Salvar</button>
             </div>
         </form>
     </dialog>

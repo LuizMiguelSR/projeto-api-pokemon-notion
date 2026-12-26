@@ -1,47 +1,71 @@
-@{ ViewData["Title"] = "Regras do site"; }
-<section class="wrap page-head">
-    <p class="eyebrow">Comunidade</p>
-    <h1>Regras do Fichário</h1>
-    <p class="muted">O Fichário é um espaço para colecionadores mostrarem e trocarem cartas Pokémon. Ao usar o site você concorda com estas regras.</p>
+@{
+    ViewData["Title"] = "Regras do site";
+    ViewData["Cor"] = "c-vermelho";
+}
+<section class="capa">
+    <div class="w">
+        <div>
+            <h1>Regras do Fichário</h1>
+            <p>O Fichário é um espaço para colecionadores mostrarem e trocarem cartas Pokémon. Ao usar o site você concorda com estas regras.</p>
+        </div>
+    </div>
 </section>
-<section class="wrap rules">
-    <ol class="rules-list">
+<section class="w bloco fim">
+    <ol class="regras">
         <li>
-            <h2>Respeito acima de tudo</h2>
-            <p>Nada de palavrões, xingamentos, ofensas, ameaças ou assédio, em mensagens, nomes ou descrições de fichários. Mensagens e textos com palavrões são bloqueados automaticamente; tentar burlar o filtro também é violação.</p>
+            <div>
+                <h2>Respeito acima de tudo</h2>
+                <p>Nada de palavrões, xingamentos, ofensas, ameaças ou assédio, em mensagens, nomes ou descrições de fichários. Mensagens e textos com palavrões são bloqueados automaticamente; tentar burlar o filtro também é violação.</p>
+            </div>
         </li>
         <li>
-            <h2>Zero discriminação</h2>
-            <p>Não é tolerado discurso de ódio ou preconceito por raça, cor, etnia, origem, religião, gênero, orientação sexual, deficiência ou qualquer outra característica. Isso leva a banimento imediato.</p>
+            <div>
+                <h2>Zero discriminação</h2>
+                <p>Não é tolerado discurso de ódio ou preconceito por raça, cor, etnia, origem, religião, gênero, orientação sexual, deficiência ou qualquer outra característica. Isso leva a banimento imediato.</p>
+            </div>
         </li>
         <li>
-            <h2>Trocas e vendas honestas</h2>
-            <p>Descreva as cartas com sinceridade (versão, estado, se é foil ou reverse). Golpes, cartas falsas vendidas como originais e calotes resultam em banimento. O Fichário não intermedeia pagamentos nem envios: combine com cuidado e prefira pessoas de confiança.</p>
+            <div>
+                <h2>Trocas e vendas honestas</h2>
+                <p>Descreva as cartas com sinceridade (versão, estado, se é foil ou reverse). Golpes, cartas falsas vendidas como originais e calotes resultam em banimento. O Fichário não intermedeia pagamentos nem envios: combine com cuidado e prefira pessoas de confiança.</p>
+            </div>
         </li>
         <li>
-            <h2>Sem spam</h2>
-            <p>Não mande a mesma mensagem para muita gente, propaganda ou links suspeitos. O envio é limitado a 30 mensagens por hora.</p>
+            <div>
+                <h2>Sem spam</h2>
+                <p>Não mande a mesma mensagem para muita gente, propaganda ou links suspeitos. O envio é limitado a 30 mensagens por hora.</p>
+            </div>
         </li>
         <li>
-            <h2>Fichários públicos são públicos</h2>
-            <p>Qualquer pessoa com o link vê um fichário compartilhado. Não coloque dados pessoais (telefone, endereço, documentos) em nomes ou descrições, nem conteúdo impróprio.</p>
+            <div>
+                <h2>Fichários públicos são públicos</h2>
+                <p>Qualquer pessoa com o link vê um fichário compartilhado. Não coloque dados pessoais (telefone, endereço, documentos) em nomes ou descrições, nem conteúdo impróprio.</p>
+            </div>
         </li>
         <li>
-            <h2>Uma pessoa, uma conta</h2>
-            <p>O cadastro é só por convite e com login Google. Não crie contas para fugir de banimento nem compartilhe a sua. Convide só quem você conhece e confia: convites de quem é banido deixam de valer.</p>
+            <div>
+                <h2>Uma pessoa, uma conta</h2>
+                <p>O cadastro é só por convite e com login Google. Não crie contas para fugir de banimento nem compartilhe a sua. Convide só quem você conhece e confia: convites de quem é banido deixam de valer.</p>
+            </div>
         </li>
         <li>
-            <h2>Avaliações justas</h2>
-            <p>Avalie fichários pelo conteúdo. Combinar notas, criar contas para votar ou avaliar para prejudicar alguém é proibido.</p>
+            <div>
+                <h2>Avaliações justas</h2>
+                <p>Avalie fichários pelo conteúdo. Combinar notas, criar contas para votar ou avaliar para prejudicar alguém é proibido.</p>
+            </div>
         </li>
         <li>
-            <h2>Denúncias</h2>
-            <p>Viu algo errado? Use “Denunciar” na mensagem ou no fichário. A administração lê o conteúdo denunciado e decide. Denúncias falsas ou para perseguir alguém também violam as regras.</p>
+            <div>
+                <h2>Denúncias</h2>
+                <p>Viu algo errado? Use “Denunciar” na mensagem ou no fichário. A administração lê o conteúdo denunciado e decide. Denúncias falsas ou para perseguir alguém também violam as regras.</p>
+            </div>
         </li>
         <li>
-            <h2>Consequências</h2>
-            <p>Conforme a gravidade, a administração pode descartar a denúncia, conversar com a pessoa ou <strong>banir a conta</strong>. Banimento tira o acesso na hora, encerra as sessões e esconde os fichários públicos. Em casos graves a conta é excluída com todos os dados.</p>
+            <div>
+                <h2>Consequências</h2>
+                <p>Conforme a gravidade, a administração pode descartar a denúncia, conversar com a pessoa ou <strong>banir a conta</strong>. Banimento tira o acesso na hora, encerra as sessões e esconde os fichários públicos. Em casos graves a conta é excluída com todos os dados.</p>
+            </div>
         </li>
     </ol>
-    <p class="muted tiny">Dúvidas sobre dados e cookies: veja <a href="/cookies">Cookies e privacidade</a>.</p>
+    <p class="sec nota-pe">Dúvidas sobre dados e cookies: veja <a href="/cookies">Cookies e privacidade</a>.</p>
 </section>

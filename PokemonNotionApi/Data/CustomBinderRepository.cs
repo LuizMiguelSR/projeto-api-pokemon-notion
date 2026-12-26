@@ -10,8 +10,8 @@ public sealed class CustomBinderRepository(Database db, ICatalogRepository catal
     private const string BinderColumns = """
         b.id, b.user_id, b.name, b.description, b.slug, b.is_public, b.views, b.updated_at,
         (SELECT COUNT(*) FROM custom_binder_cards x WHERE x.binder_id = b.id),
-        (SELECT c.image_small FROM custom_binder_cards x JOIN cards c ON c.id = x.card_id
-           WHERE x.binder_id = b.id ORDER BY x.position LIMIT 1)
+        (SELECT SUBSTRING_INDEX(GROUP_CONCAT(c.image_small ORDER BY x.position SEPARATOR ' '), ' ', 3)
+           FROM custom_binder_cards x JOIN cards c ON c.id = x.card_id WHERE x.binder_id = b.id)
         """;
 
     public async Task<IReadOnlyList<CustomBinder>> ListAsync(Guid userId, CancellationToken cancellationToken)

@@ -1,6 +1,15 @@
 @{
     var path = Context.Request.Path.Value ?? "/";
-    string Active(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "is-active" : "";
+    bool On(string prefix) => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    var isCardPage = On("/cartas/") && !On("/cartas/adicionar");
+    var tabs = new (string Href, string Label, string Short, string Icon, bool Active)[]
+    {
+        ("/", "Início", "Início", "casa", path == "/"),
+        ("/colecoes", "Coleções", "Coleções", "album", On("/colecoes") || isCardPage),
+        ("/minhas-cartas", "Minhas cartas", "Cartas", "carta", On("/minhas-cartas")),
+        ("/ficharios", "Fichários", "Fichários", "fichario", On("/ficharios")),
+        ("/mensagens", "Mensagens", "Mensagens", "mensagem", On("/mensagens"))
+    };
     var signedIn = User.GetUserId() is not null;
     var name = User.Identity?.Name ?? "";
     var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken;
@@ -44,81 +53,86 @@
         <meta name="live-hub" content="@PokemonNotionApi.Infrastructure.Realtime.FicharioHub.Path">
     }
     <title>@(ViewData["Title"] is string t ? $"{t} · Fichário" : "Fichário · Coleção Pokémon TCG")</title>
+    <link rel="preload" href="/fonts/anybody-latin-wdth-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/pokeball.svg">
     <link rel="stylesheet" href="~/app/site.css" asp-append-version="true">
 </head>
-<body class="@ViewData["BodyClass"]">
+<body class="@(ViewData["Cor"] as string ?? "c-tinta") @(ViewData["Lisa"] is true ? "lisa" : null) @(signedIn ? "logado" : null)">
     @if (theme is not null)
     {
         <div class="season-fx" aria-hidden="true">@for (var i = 0; i < 18; i++) { <i></i> }</div>
         <div class="season-peek" aria-hidden="true"><b></b><b></b><b></b></div>
     }
-    <header class="site-header">
-        <div class="wrap header-row">
-            <a class="logo" href="/">
-                <span class="logo-mark" aria-hidden="true"></span>
-                <span>Fichário</span>
-            </a>
-            <nav class="main-nav" aria-label="Principal">
-                @if (signedIn)
-                {
-                    <a class="@Active("/colecoes")" href="/colecoes">Coleções</a>
-                    <a class="@Active("/minhas-cartas")" href="/minhas-cartas">Minhas cartas</a>
-                    <a class="@Active("/ficharios")" href="/ficharios">Fichários</a>
-                    <a class="@Active("/mensagens")" href="/mensagens" data-nav="messages"><span>Mensagens</span>@if (unread > 0) { <span class="badge-count" aria-label="@unread não lidas">@unread</span> }</a>
-                    <a class="@Active("/convites")" href="/convites">Convites</a>
-                    @if (User.IsAdmin())
-                    {
-                        <a class="@Active("/admin")" href="/admin" data-nav="admin"><span>Admin</span>@if (openReports > 0) { <span class="badge-count" aria-label="@openReports denúncias abertas">@openReports</span> }</a>
-                    }
-                }
-            </nav>
-            @if (theme is not null)
-            {
-                <span class="season-greeting push-right" title="Tema de @theme.Name">@theme.Greeting</span>
-            }
+    <header class="topo">
+        <div class="w">
+            <a class="marca" href="/">Fichário</a>
             @if (signedIn)
             {
-                <a class="btn btn-primary btn-sm push-right" href="/cartas/adicionar">+ Adicionar cartas</a>
-                <details class="user-menu">
-                    <summary class="user-chip">
-                        <span class="avatar" aria-hidden="true">@ClaimsPrincipalExtensions.Initials(name)</span>
-                        <span class="user-name">@name</span>
-                    </summary>
-                    <div class="user-dropdown">
-                        <a href="/conta/sessoes">Sessões e segurança</a>
-                        <button type="button" data-enable-notifications hidden>Ativar notificações</button>
-                        <form method="post" action="/auth/logout">
-                            <button type="submit">Sair</button>
-                        </form>
-                    </div>
-                </details>
+                <nav class="orelhas" aria-label="Principal">
+                    @foreach (var tab in tabs)
+                    {
+                        <a href="@tab.Href" aria-current="@(tab.Active ? "page" : null)" data-nav="@(tab.Icon == "mensagem" ? "messages" : null)">
+                            <svg class="i" aria-hidden="true"><use href="/app/icones.svg#@tab.Icon"></use></svg>
+                            <span class="longo">@tab.Label</span><span class="curto">@tab.Short</span>
+                            @if (tab.Icon == "mensagem" && unread > 0) { <span class="badge-count" aria-label="@unread não lidas">@unread</span> }
+                        </a>
+                    }
+                </nav>
             }
             else
             {
-                <a class="btn btn-primary btn-sm push-right" href="/entrar">Entrar</a>
+                <span class="orelhas"></span>
             }
+            @if (theme is not null)
+            {
+                <span class="season-greeting" title="Tema de @theme.Name">@theme.Greeting</span>
+            }
+            <div class="acoes">
+                @if (signedIn)
+                {
+                    <a class="bt min" href="/cartas/adicionar" aria-label="Adicionar cartas"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#mais"></use></svg><span>Adicionar</span></a>
+                    <details class="conta" data-menu>
+                        <summary aria-label="Sua conta">@ClaimsPrincipalExtensions.Initials(name)</summary>
+                        <div class="menu">
+                            <b>@name</b>
+                            <a href="/convites">Convites</a>
+                            <a href="/conta/sessoes">Sessões e segurança</a>
+                            @if (User.IsAdmin())
+                            {
+                                <a href="/admin" data-nav="admin"><span>Admin</span>@if (openReports > 0) { <span class="badge-count" aria-label="@openReports denúncias abertas">@openReports</span> }</a>
+                            }
+                            <button type="button" data-enable-notifications hidden>Ativar notificações</button>
+                            <form method="post" action="/auth/logout">
+                                <button type="submit">Sair</button>
+                            </form>
+                        </div>
+                    </details>
+                }
+                else
+                {
+                    <a class="bt min" href="/entrar">Entrar</a>
+                }
+            </div>
         </div>
     </header>
 
-    @if (TempData["Flash"] is string flash)
-    {
-        <div class="wrap"><p class="flash" role="status">@flash</p></div>
-    }
-
     <main>
+        @if (TempData["Flash"] is string flash)
+        {
+            <div class="w"><p class="recado" role="status">@flash</p></div>
+        }
         @RenderBody()
     </main>
 
-    <footer class="site-footer">
-        <div class="wrap footer-row">
-            <span>Fichário — sua coleção Pokémon TCG</span>
-            <span class="muted">Imagens das cartas © The Pokémon Company. Projeto pessoal, sem afiliação. · <a href="/regras">Regras</a> · <a href="/cookies">Cookies e privacidade</a></span>
+    <footer>
+        <div class="w">
+            <span>Imagens das cartas © The Pokémon Company. Projeto pessoal, sem afiliação.</span>
+            <span><a href="/regras">Regras</a> <a href="/cookies">Cookies e privacidade</a></span>
         </div>
     </footer>
-    <div class="cookie-notice" data-cookie-notice hidden role="region" aria-label="Aviso de cookies">
-        <p>Usamos só cookies essenciais (login e segurança). Sem rastreamento nem publicidade. <a href="/cookies">Saiba mais</a></p>
-        <button type="button" class="btn btn-primary btn-sm" data-cookie-ok>Entendi</button>
+    <div class="cookies" data-cookie-notice hidden role="region" aria-label="Aviso de cookies">
+        <p>Usamos só cookies essenciais, de login e segurança. Sem rastreamento nem publicidade. <a href="/cookies">Saiba mais</a></p>
+        <button type="button" class="bt min" data-cookie-ok>Entendi</button>
     </div>
     <div class="toast-stack" data-toasts aria-live="polite" aria-atomic="false"></div>
     @if (signedIn)

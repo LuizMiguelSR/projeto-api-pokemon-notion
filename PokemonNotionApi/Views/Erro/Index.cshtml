@@ -1,10 +1,16 @@
 @model ErrorViewModel
-@{ ViewData["Title"] = Model.Title; }
-<section class="auth">
-    <div class="auth-card">
-        <p class="eyebrow">Erro @Model.StatusCode</p>
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Cor"] = "c-petroleo";
+    var notFound = Model.StatusCode == 404;
+}
+<section class="porta">
+    <div class="lado">
+        <div class="espaco" aria-hidden="true"><partial name="_Vaga" model="@((Model.StatusCode.ToString(), notFound ? "esta falta no álbum" : "erro"))" /></div>
+    </div>
+    <div class="fala">
         <h1>@Model.Title</h1>
-        <p class="muted">@(Model.StatusCode == 404 ? "Esse endereço não existe ou o fichário deixou de ser público." : "Tente de novo em instantes.")</p>
-        <a class="btn btn-ghost" href="/">Voltar ao início</a>
+        <p>@(notFound ? "Esse endereço não existe ou o fichário deixou de ser público." : "Tente de novo em instantes.")</p>
+        <a class="bt" href="/">Voltar ao início</a>
     </div>
 </section>

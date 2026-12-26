@@ -2,34 +2,33 @@
 @{
     var brl = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
     var o = Model.Owned;
+    var quantity = o?.Quantity ?? 0;
     var viewerQty = ViewData["ViewerOwned"] is IReadOnlyDictionary<string, int> vo && vo.TryGetValue(Model.Card.Id, out var q) ? q : 0;
+    var editable = ViewData["BinderEditMode"] is string;
 }
-<li class="pocket @(Model.IsOwned ? "owned" : "missing") @(viewerQty > 0 ? "viewer-has" : null)"
+@* O bolso traz a figurinha e o espaço vazio; o CSS mostra um dos dois pelo estado, então o script só troca o estado. *@
+<li class="pocket @(Model.IsOwned ? "owned" : "missing")"
     data-viewer="@(viewerQty > 0 ? "mine" : "notmine")"
     data-state="@(Model.IsOwned ? "owned" : "missing")"
-    data-name="@Model.Card.Name.ToLowerInvariant()"
+    data-name="@($"{Model.Card.Name} {Model.Card.Number}".ToLowerInvariant())"
     data-card-id="@Model.Card.Id"
     data-card-name="@Model.Card.Name"
     data-normal="@(o?.Normal ?? 0)" data-foil="@(o?.Foil ?? 0)" data-reverse="@(o?.ReverseFoil ?? 0)"
     data-number="@Model.Card.Number" data-rarity="@Model.Card.Rarity" data-img-large="@(Model.Card.ImageUrlLarge ?? Model.Card.ImageUrl)"
     data-price-n="@Model.Card.PriceNormal?.ToString("C", brl)" data-price-f="@Model.Card.PriceFoil?.ToString("C", brl)" data-price-r="@Model.Card.PriceReverse?.ToString("C", brl)"
     data-viewer-qty="@viewerQty">
-    @if (Model.Card.ImageUrl is { } img)
+    @if (editable || Model.IsOwned)
     {
-        <img src="@img" alt="@Model.Card.Name" loading="lazy" decoding="async" width="245" height="342">
+        <a class="figu" href="/cartas/@Model.Card.Id" data-pocket-open>
+            @if (Model.Card.ImageUrl is { } img) { <img src="@img" alt="@Model.Card.Name" loading="lazy" decoding="async" width="245" height="342"> }
+            else { <span class="semfoto">@Model.Card.Name</span> }
+            <partial name="_Vaga" model="(Model.Card.Number, Model.Card.Name)" />
+            <span class="rep pocket-qty" hidden="@(quantity > 1 ? null : "hidden")">×@quantity</span>
+            @if (viewerQty > 0) { <span class="tenho"><svg class="i" aria-hidden="true"><use href="/app/icones.svg#certo"></use></svg>Você tem</span> }
+        </a>
     }
     else
     {
-        <span class="pocket-placeholder">@Model.Card.Name</span>
+        <partial name="_Vaga" model="(Model.Card.Number, Model.Card.Name)" />
     }
-    <span class="pocket-num">#@Model.Card.Number</span>
-    @if (viewerQty > 0)
-    {
-        <span class="pocket-mine" title="Você tem @viewerQty">✓ você tem ×@viewerQty</span>
-    }
-    <span class="pocket-qty" hidden="@(Model.IsOwned ? null : "hidden")">×@(o?.Quantity ?? 0)</span>
-    <span class="pocket-tip">
-        <strong>@Model.Card.Name</strong>
-        <span>@Model.Card.Rarity@(Model.Card.PriceNormal is { } p ? $" · {p.ToString("C", brl)}" : "")</span>
-    </span>
 </li>

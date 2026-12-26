@@ -1,5 +1,6 @@
 @{
     ViewData["Title"] = "Acesso negado";
+    ViewData["Cor"] = "c-roxo";
     var motivo = ViewData["Motivo"] as string;
     var (titulo, texto) = motivo switch
     {
@@ -9,11 +10,13 @@
         _ => ("Acesso negado", "Sua conta não tem permissão para esta área, ou foi bloqueada por um administrador.")
     };
 }
-<section class="auth">
-    <div class="auth-card">
-        <span class="logo-mark big" aria-hidden="true"></span>
+<section class="porta">
+    <div class="lado">
+        <div class="espaco" aria-hidden="true"><partial name="_Vaga" model="@(("?", titulo))" /></div>
+    </div>
+    <div class="fala">
         <h1>@titulo</h1>
-        <p class="muted">@texto</p>
-        <a class="btn btn-ghost" href="/">Voltar ao início</a>
+        <p>@texto</p>
+        <a class="bt" href="/">Voltar ao início</a>
     </div>
 </section>

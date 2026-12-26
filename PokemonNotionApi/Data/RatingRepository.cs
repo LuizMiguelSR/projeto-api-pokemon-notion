@@ -79,8 +79,8 @@ public sealed class RatingRepository(Database db) : IRatingRepository
                 WHERE b.is_public = 1 AND u.active = 1
                 UNION ALL
                 SELECT 'custom', b.slug, b.name, NULL,
-                       (SELECT c.image_small FROM custom_binder_cards x JOIN cards c ON c.id = x.card_id
-                          WHERE x.binder_id = b.id ORDER BY x.position LIMIT 1),
+                       (SELECT SUBSTRING_INDEX(GROUP_CONCAT(c.image_small ORDER BY x.position SEPARATOR ' '), ' ', 3)
+                          FROM custom_binder_cards x JOIN cards c ON c.id = x.card_id WHERE x.binder_id = b.id),
                        b.user_id, b.views
                 FROM custom_binders b
                 JOIN users u ON u.id = b.user_id
